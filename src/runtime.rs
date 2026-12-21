@@ -52,6 +52,11 @@ pub trait Model {
     /// Work the host carries out, such as submitting a prompt or cancelling.
     type Effect;
 
+    /// Start, once, before the first frame and before any event: ask for the
+    /// first work, such as loading data, with [`Cx::effect`]. [`Cx::now`] is
+    /// zero. The default does nothing.
+    fn init(&mut self, _cx: &mut Cx<Self::Effect>) {}
+
     /// Respond to one event. Record effects, scrollback, frame requests, and
     /// quitting in `cx`.
     fn update(&mut self, event: Event<Self::Msg>, cx: &mut Cx<Self::Effect>);
@@ -250,10 +255,11 @@ struct Reported {
 }
 
 impl<M: Model, R: Renderer> Program<M, R> {
-    /// A program for `model`, drawn by `renderer`, on a `size` terminal. The
-    /// first call to [`render`](Self::render) draws.
+    /// A program for `model`, drawn by `renderer`, on a `size` terminal. It
+    /// calls [`Model::init`] at time zero, so the effects it asked for are
+    /// waiting. The first call to [`render`](Self::render) draws.
     pub fn new(model: M, renderer: R, size: Size) -> Self {
-        Self {
+        let mut program = Self {
             model,
             renderer,
             size,
@@ -271,7 +277,11 @@ impl<M: Model, R: Renderer> Program<M, R> {
             force: true,
             locating: false,
             quitting: false,
-        }
+        };
+        let mut cx = Cx::new(Duration::ZERO, size);
+        program.model.init(&mut cx);
+        program.take(cx);
+        program
     }
 
     /// Cap frames at `fps` per second (at least 1). The default is 60.
@@ -506,6 +516,11 @@ impl<M: Model, R: Renderer> Program<M, R> {
     fn dispatch(&mut self, event: Event<M::Msg>) {
         let mut cx = Cx::new(self.now, self.size);
         self.model.update(event, &mut cx);
+        self.take(cx);
+    }
+
+    /// Keep what an update or [`Model::init`] asked for.
+    fn take(&mut self, cx: Cx<M::Effect>) {
         self.effects.extend(cx.effects);
         self.scrollback.extend(cx.prints);
         if let Some(at) = cx.frame_at {
@@ -1266,6 +1281,44 @@ mod tests {
         fn view(&self, size: Size) -> Block {
             Block::new(size.width)
         }
+    }
+
+    /// Asks for its first work, a line, and a frame before any event arrives.
+    struct Starter;
+
+    impl Model for Starter {
+        type Msg = ();
+        type Effect = &'static str;
+
+        fn init(&mut self, cx: &mut Cx<&'static str>) {
+            assert_eq!((cx.now(), cx.size()), (Duration::ZERO, SCREEN));
+            cx.effect("load");
+            cx.print([Line::raw("loading")]);
+            cx.frame_in(slot(3));
+        }
+
+        fn update(&mut self, _event: Event<()>, _cx: &mut Cx<&'static str>) {}
+
+        fn view(&self, size: Size) -> Block {
+            Block::new(size.width)
+        }
+    }
+
+    #[test]
+    fn a_model_starts_work_before_any_event() {
+        let mut program = Program::new(Starter, Recorder::default(), SCREEN);
+        assert_eq!(program.take_effects(), ["load"]);
+        let mut out = Vec::new();
+        program.render(&mut out, slot(0)).unwrap();
+        assert_eq!(program.renderer().draws[0].scrollback, ["loading"]);
+        assert_eq!(program.next_frame_at(), Some(slot(3)));
+    }
+
+    #[test]
+    fn a_model_without_init_asks_for_nothing() {
+        let program = program();
+        assert!(!program.has_effects());
+        assert_eq!(program.model().frames, 0);
     }
 
     #[test]
