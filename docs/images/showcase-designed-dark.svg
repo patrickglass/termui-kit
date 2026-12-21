@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="536.0" height="253.0" viewBox="0 0 536.0 253.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">
+<rect width="100%" height="100%" rx="8" fill="#0e0e10"/>
+<g transform="translate(0 16)">
+<text x="16.0" y="13" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#6c9eff" font-weight="700">deploy checkout-api </text>
+<text x="184.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#6c9eff">╱</text>
+<text x="192.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#6a9af7">╱</text>
+<text x="200.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#6795f0">╱</text>
+<text x="209.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#6591e8">╱</text>
+<text x="217.6" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#628de1">╱</text>
+<text x="226.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#6089d9">╱</text>
+<text x="234.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#5d84d2">╱</text>
+<text x="242.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#5b80ca">╱</text>
+<text x="251.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#587cc3">╱</text>
+<text x="259.6" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#5677bb">╱</text>
+<text x="268.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#5373b4">╱</text>
+<text x="276.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#516fac">╱</text>
+<text x="284.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#4e6ba5">╱</text>
+<text x="293.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#4c669d">╱</text>
+<text x="301.6" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#496296">╱</text>
+<text x="310.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#475e8e">╱</text>
+<text x="318.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#445986">╱</text>
+<text x="326.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#42557f">╱</text>
+<text x="335.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#3f5177">╱</text>
+<text x="343.6" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#3d4d70">╱</text>
+<text x="352.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#3a4868">╱</text>
+<text x="360.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#384461">╱</text>
+<text x="368.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#354059">╱</text>
+<text x="377.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#333b52">╱</text>
+<text x="385.6" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#30374a">╱</text>
+<text x="394.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#2e3343">╱</text>
+<text x="402.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#2b2f3b">╱</text>
+<text x="410.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#292a34">╱</text>
+<text x="419.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#26262c">╱</text>
+<text x="427.6" y="13" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93"> production</text>
+</g>
+<g transform="translate(0 50)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#4cc38a">✓</text>
+<text x="32.8" y="13" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">Build the image</text>
+<text x="158.8" y="13" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">  41s</text>
+</g>
+<g transform="translate(0 67)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#4cc38a">✓</text>
+<text x="32.8" y="13" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">Push it</text>
+<text x="91.6" y="13" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">  9s</text>
+</g>
+<g transform="translate(0 84)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#f2555a">✗</text>
+<text x="32.8" y="13" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">Start 3 replicas</text>
+<text x="167.2" y="13" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">  1m 30s</text>
+</g>
+<g transform="translate(0 118)">
+<text x="16.0" y="13" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">CPU     </text>
+<text x="83.2" y="13" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#6c9eff">━━━━━━━━━</text>
+<text x="158.8" y="13" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#5a5a65">───────────────────</text>
+<text x="318.4" y="13" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">  31% of 4 cores</text>
+</g>
+<g transform="translate(0 135)">
+<text x="16.0" y="13" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">Memory  </text>
+<text x="83.2" y="13" textLength="218.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#f2c14e">━━━━━━━━━━━━━━━━━━━━━━━━━━</text>
+<text x="301.6" y="13" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#5a5a65">──</text>
+<text x="318.4" y="13" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">  7.4 of 8 GiB</text>
+</g>
+<g transform="translate(0 169)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#f2555a">✗</text>
+<text x="32.8" y="13" textLength="193.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">Replica 3 did not start</text>
+</g>
+<g transform="translate(0 186)">
+<text x="32.8" y="13" textLength="453.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">Port 8080 did not open in 90 seconds. Memory is nearly</text>
+</g>
+<g transform="translate(0 203)">
+<text x="32.8" y="13" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">full.</text>
+</g>
+<g transform="translate(0 220)">
+<text x="32.8" y="13" textLength="319.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#3dc1c1">your-cli logs checkout-api --replica 3</text>
+</g>
+</svg>

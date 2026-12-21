@@ -1,0 +1,61 @@
+[package]
+name = "termui-kit"
+description = "Inline terminal UIs in Rust: styled text, layout, themes, an Elm-style runtime, and widgets."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+repository = "https://github.com/patrickglass/termui-kit"
+keywords = ["tui", "terminal", "cli", "inline", "theme"]
+categories = ["command-line-interface"]
+exclude = ["/.github", "/AGENTS.md", "/CLAUDE.md", "/Makefile", "/rust-toolchain.toml", "/rustfmt.toml"]
+
+# `termui` on crates.io is another project, so only the package has the longer name.
+[lib]
+name = "termui"
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dependencies]
+# The terminal backend (raw mode, sizes, polling): macOS and Linux.
+rustix = { version = "1", features = ["event", "termios"] }
+serde = { version = "1", features = ["derive"], optional = true }
+toml = { version = "1.2", optional = true }
+unicode-segmentation = "1.13"
+unicode-width = "0.2"
+vt100 = { version = "0.18", optional = true }
+
+[dev-dependencies]
+rustix = { version = "1", features = ["fs", "pty"] }
+tempfile = "3"
+vt100 = "0.18"
+
+[features]
+default = ["theme-files"]
+# Load and save themes as TOML files.
+theme-files = ["dep:serde", "dep:toml"]
+# The emulated-terminal test driver, for crates that test their UI on termui.
+testing = ["dep:vt100"]
+# Every widget in sample states (`widgets::samples`), for a gallery.
+samples = []
+
+[[example]]
+name = "machines"
+test = true
+
+[[example]]
+name = "showcase"
+test = true
+
+[[example]]
+name = "gallery"
+required-features = ["samples"]
+
+[lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "warn"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

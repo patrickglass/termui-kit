@@ -1,0 +1,39 @@
+# The built-in default theme: graphite text in the terminal's own ANSI colors.
+# It matches Theme::default_for, and a test keeps the two equal.
+name = "default"
+
+[palette]
+
+[roles]
+accent = { bold = true }
+muted = { fg = "dark-gray" }
+border = { fg = "dark-gray" }
+success = { fg = "green" }
+warning = { fg = "yellow" }
+error = { fg = "red" }
+code = { fg = "cyan" }
+matched = { bold = true, underline = true }
+diff-added = { fg = "green" }
+diff-removed = { fg = "red" }
+diff-added-word = { bg = "green" }
+diff-removed-word = { bg = "red" }
+selected = {}
+
+[gradients]
+# The slash band that heads a screen, from its title to the far edge. An app
+# sets `band` to its own color; the other two keep their meaning.
+band = { dark = ["#84848f", "#26262c"], light = ["#71717a", "#e4e4e7"], ansi = "dark-gray" }
+band-warning = { dark = ["#f2c14e", "#26262c"], light = ["#b57f00", "#e4e4e7"], ansi = "yellow" }
+band-danger = { dark = ["#f2555a", "#26262c"], light = ["#c8232f", "#e4e4e7"], ansi = "red" }
+
+[glyphs]
+border = "rounded"
+spinner = ["✻", "✶", "✷", "✸"]
+spinner-interval-ms = 250
+pointer = "❯"
+rule = "─"
+bullet = "●"
+check = "✓"
+cross = "✗"
+pending = "○"
+separator = "·"

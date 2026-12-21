@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="636.8" height="219.0" viewBox="0 0 636.8 219.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">
+<rect width="100%" height="100%" rx="8" fill="#0e0e10"/>
+<g transform="translate(0 16)">
+<text x="16.0" y="13" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">demo status </text>
+<text x="116.8" y="13" textLength="369.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱</text>
+<text x="486.4" y="13" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed"> nas </text>
+<text x="528.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">·</text>
+<text x="536.8" y="13" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed"> 3 running</text>
+</g>
+<g transform="translate(0 33)">
+<text x="16.0" y="13" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">demo stop </text>
+<text x="100.0" y="13" textLength="487.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱</text>
+<text x="587.2" y="13" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed"> nas</text>
+</g>
+<g transform="translate(0 50)">
+<text x="16.0" y="13" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">demo delete </text>
+<text x="116.8" y="13" textLength="470.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱</text>
+<text x="587.2" y="13" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed"> nas</text>
+</g>
+<g transform="translate(0 84)">
+<text x="16.0" y="13" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">Session</text>
+</g>
+<g transform="translate(0 101)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">❯</text>
+<text x="24.4" y="13" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700"> New</text>
+</g>
+<g transform="translate(0 118)">
+<text x="16.0" y="13" textLength="604.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">  Compact                                                               </text>
+</g>
+<g transform="translate(0 135)">
+<text x="16.0" y="13" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">Settings</text>
+</g>
+<g transform="translate(0 152)">
+<text x="16.0" y="13" textLength="596.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">  Theme                                                      graphite  </text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">›</text>
+</g>
+<g transform="translate(0 186)">
+<text x="16.0" y="13" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">ctrl+n</text>
+<text x="66.4" y="13" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed"> new worktree </text>
+<text x="184.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">·</text>
+<text x="200.8" y="13" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">esc</text>
+<text x="226.0" y="13" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed"> clear </text>
+<text x="284.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">·</text>
+<text x="301.6" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">?</text>
+<text x="310.0" y="13" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed"> show keys</text>
+</g>
+</svg>

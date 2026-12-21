@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="636.8" height="321.0" viewBox="0 0 636.8 321.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">
+<rect width="100%" height="100%" rx="8" fill="#0e0e10"/>
+<g transform="translate(0 16)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#4cc38a">✓</text>
+<text x="32.8" y="13" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">Clone the template</text>
+<text x="184.0" y="13" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">  8s</text>
+</g>
+<g transform="translate(0 33)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#f2c14e">✻</text>
+<text x="32.8" y="13" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">Start</text>
+<text x="74.8" y="13" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">  3s</text>
+</g>
+<g transform="translate(0 50)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">○</text>
+<text x="24.4" y="13" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93"> Wait for SSH</text>
+</g>
+<g transform="translate(0 84)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#4cc38a">✓</text>
+<text x="32.8" y="13" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">Clone the template</text>
+<text x="184.0" y="13" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">  8s</text>
+</g>
+<g transform="translate(0 101)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#4cc38a">✓</text>
+<text x="32.8" y="13" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">Start</text>
+<text x="74.8" y="13" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">  12s</text>
+</g>
+<g transform="translate(0 118)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#f2555a">✗</text>
+<text x="32.8" y="13" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">Wait for SSH</text>
+<text x="133.6" y="13" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">  2m 00s</text>
+</g>
+<g transform="translate(0 152)">
+<text x="16.0" y="13" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">CPU      </text>
+<text x="91.6" y="13" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#84848f">━━━━━━━━━</text>
+<text x="167.2" y="13" textLength="159.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#5a5a65">───────────────────</text>
+<text x="326.8" y="13" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">  31% of 4</text>
+</g>
+<g transform="translate(0 169)">
+<text x="16.0" y="13" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">Memory   </text>
+<text x="91.6" y="13" textLength="218.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#f2c14e">━━━━━━━━━━━━━━━━━━━━━━━━━━</text>
+<text x="310.0" y="13" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#5a5a65">──</text>
+<text x="326.8" y="13" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">  7.4 of 8 GiB</text>
+</g>
+<g transform="translate(0 203)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#4cc38a">✓</text>
+<text x="32.8" y="13" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">Started docs-preview</text>
+<text x="209.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">·</text>
+<text x="226.0" y="13" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">10.0.4.37</text>
+<text x="310.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">·</text>
+<text x="326.8" y="13" textLength="25.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed">21s</text>
+</g>
+<g transform="translate(0 220)">
+<text x="32.8" y="13" textLength="176.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#3dc1c1">demo ssh docs-preview</text>
+</g>
+<g transform="translate(0 254)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#f2555a">✗</text>
+<text x="32.8" y="13" textLength="277.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#e8e8ed" font-weight="700">Could not connect to docs-preview</text>
+</g>
+<g transform="translate(0 271)">
+<text x="32.8" y="13" textLength="445.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#8b8b93">It is running, but port 22 did not open in 2 minutes.</text>
+</g>
+<g transform="translate(0 288)">
+<text x="32.8" y="13" textLength="210.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#3dc1c1">demo restart docs-preview</text>
+</g>
+</svg>

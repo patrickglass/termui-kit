@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="636.8" height="933.0" viewBox="0 0 636.8 933.0" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14">
+<rect width="100%" height="100%" rx="8" fill="#fbfbfd"/>
+<g transform="translate(0 16)">
+<text x="16.0" y="13" textLength="604.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">╭──────────────────────────────────────────────────────────────────────╮</text>
+</g>
+<g transform="translate(0 33)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="32.8" y="13" textLength="285.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">Create 3 sub-issues under APP-142?</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 50)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="32.8" y="13" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">Conflict resolution </text>
+<text x="200.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">·</text>
+<text x="209.2" y="13" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> Lease expiry </text>
+<text x="326.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">·</text>
+<text x="335.2" y="13" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> Clock skew</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 67)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 84)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="24.4" y="13" textLength="588.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">   1. Yes                                                             </text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 101)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="32.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">❯</text>
+<text x="41.2" y="13" textLength="420.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700"> 2. Yes, and don't ask again for issues in Sync v2</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 118)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="24.4" y="13" textLength="588.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">   3. No, tell the agent what to do differently                       </text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 135)">
+<text x="16.0" y="13" textLength="604.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">╰──────────────────────────────────────────────────────────────────────╯</text>
+</g>
+<g transform="translate(0 152)">
+<text x="32.8" y="13" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">↑↓</text>
+<text x="49.6" y="13" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> select </text>
+<text x="116.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">·</text>
+<text x="125.2" y="13" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> enter confirm </text>
+<text x="251.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">·</text>
+<text x="259.6" y="13" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> esc cancel</text>
+</g>
+<g transform="translate(0 186)">
+<text x="16.0" y="13" textLength="604.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">╭──────────────────────────────────────────────────────────────────────╮</text>
+</g>
+<g transform="translate(0 203)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="32.8" y="13" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">Run cargo test?</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 220)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 237)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="32.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">❯</text>
+<text x="41.2" y="13" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700"> 1. Yes</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 254)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="24.4" y="13" textLength="588.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">   2. No                                                              </text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 271)">
+<text x="16.0" y="13" textLength="604.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">╰──────────────────────────────────────────────────────────────────────╯</text>
+</g>
+<g transform="translate(0 288)">
+<text x="32.8" y="13" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">↑↓</text>
+<text x="49.6" y="13" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> select </text>
+<text x="116.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">·</text>
+<text x="125.2" y="13" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> enter confirm </text>
+<text x="251.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">·</text>
+<text x="259.6" y="13" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> esc cancel</text>
+</g>
+<g transform="translate(0 322)">
+<text x="16.0" y="13" textLength="604.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">╭──────────────────────────────────────────────────────────────────────╮</text>
+</g>
+<g transform="translate(0 339)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="32.8" y="13" textLength="151.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">Stop docs-preview?</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 356)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 373)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="32.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">❯</text>
+<text x="41.2" y="13" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700"> Leave it running</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 390)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="24.4" y="13" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">   Power it off  </text>
+<text x="167.2" y="13" textLength="168.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">unsaved work is lost</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 407)">
+<text x="16.0" y="13" textLength="604.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">╰──────────────────────────────────────────────────────────────────────╯</text>
+</g>
+<g transform="translate(0 424)">
+<text x="32.8" y="13" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">↑↓</text>
+<text x="49.6" y="13" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> select </text>
+<text x="116.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">·</text>
+<text x="125.2" y="13" textLength="126.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> enter confirm </text>
+<text x="251.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">·</text>
+<text x="259.6" y="13" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> esc cancel</text>
+</g>
+<g transform="translate(0 458)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c8232f">╭</text>
+<text x="24.4" y="13" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> Name </text>
+<text x="74.8" y="13" textLength="546.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c8232f">────────────────────────────────────────────────────────────────╮</text>
+</g>
+<g transform="translate(0 475)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c8232f">│</text>
+<text x="24.4" y="13" textLength="588.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f"> billing api                                                          </text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c8232f">│</text>
+</g>
+<g transform="translate(0 492)">
+<text x="16.0" y="13" textLength="604.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c8232f">╰──────────────────────────────────────────────────────────────────────╯</text>
+</g>
+<g transform="translate(0 509)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c8232f">✗</text>
+<text x="24.4" y="13" textLength="252.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#c8232f"> Use hyphens instead of spaces</text>
+</g>
+<g transform="translate(0 543)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">╭</text>
+<text x="24.4" y="13" textLength="117.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> Deploy token </text>
+<text x="142.0" y="13" textLength="478.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">────────────────────────────────────────────────────────╮</text>
+</g>
+<g transform="translate(0 560)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+<text x="32.8" y="13" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">••••••••</text>
+<text x="612.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">│</text>
+</g>
+<g transform="translate(0 577)">
+<text x="16.0" y="13" textLength="604.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">╰──────────────────────────────────────────────────────────────────────╯</text>
+</g>
+<g transform="translate(0 611)">
+<text x="16.0" y="13" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">Region</text>
+</g>
+<g transform="translate(0 628)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">(</text>
+<text x="24.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">•</text>
+<text x="32.8" y="13" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">) </text>
+<text x="49.6" y="13" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700" text-decoration="underline">Oregon</text>
+<text x="116.8" y="13" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">( ) </text>
+<text x="150.4" y="13" textLength="92.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">Frankfurt  </text>
+<text x="242.8" y="13" textLength="33.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">( ) </text>
+<text x="276.4" y="13" textLength="42.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">Tokyo</text>
+</g>
+<g transform="translate(0 662)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#156a41">[</text>
+<text x="24.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#156a41">✓</text>
+<text x="32.8" y="13" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#156a41">] </text>
+<text x="49.6" y="13" textLength="226.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">Reachable from the internet</text>
+</g>
+<g transform="translate(0 679)">
+<text x="16.0" y="13" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">Copies </text>
+<text x="74.8" y="13" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">━━━━━━━━━━━━</text>
+<text x="175.6" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">●</text>
+<text x="184.0" y="13" textLength="285.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">──────────────────────────────────</text>
+<text x="478.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">2</text>
+</g>
+<g transform="translate(0 713)">
+<text x="16.0" y="13" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">[ Create ]</text>
+</g>
+<g transform="translate(0 747)">
+<text x="16.0" y="13" textLength="352.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e">            low    medium   high    max   </text>
+</g>
+<g transform="translate(0 764)">
+<text x="16.0" y="13" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">  opus       </text>
+<text x="125.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">·</text>
+<text x="192.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">·</text>
+<text x="259.6" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">·</text>
+<text x="326.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">·</text>
+</g>
+<g transform="translate(0 781)">
+<text x="16.0" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">❯</text>
+<text x="24.4" y="13" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700"> sonnet  </text>
+<text x="125.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">·</text>
+<text x="192.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">●</text>
+<text x="259.6" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">·</text>
+<text x="326.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">·</text>
+</g>
+<g transform="translate(0 798)">
+<text x="16.0" y="13" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">  haiku      </text>
+<text x="125.2" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">·</text>
+<text x="192.4" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">·</text>
+<text x="259.6" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">·</text>
+<text x="326.8" y="13" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f">–</text>
+</g>
+<g transform="translate(0 832)">
+<text x="16.0" y="13" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> Summary </text>
+<text x="100.0" y="13" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700"> Diff </text>
+<text x="158.8" y="13" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> Tests </text>
+<text x="226.0" y="13" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> Logs </text>
+</g>
+<g transform="translate(0 849)">
+<text x="16.0" y="13" textLength="84.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">──────────</text>
+<text x="100.0" y="13" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">━━━━━━</text>
+<text x="150.4" y="13" textLength="470.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">────────────────────────────────────────────────────────</text>
+</g>
+<g transform="translate(0 883)">
+<rect x="16.0" width="75.6" height="17.0" fill="#1d1d1f" shape-rendering="crispEdges"/>
+<text x="16.0" y="13" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#fbfbfd" font-weight="700"> Summary </text>
+<text x="100.0" y="13" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> Diff </text>
+<text x="158.8" y="13" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> Tests </text>
+<text x="226.0" y="13" textLength="50.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#67676e"> Logs </text>
+</g>
+<g transform="translate(0 900)">
+<text x="16.0" y="13" textLength="75.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#1d1d1f" font-weight="700">━━━━━━━━━</text>
+<text x="91.6" y="13" textLength="529.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="#a9a9b3">───────────────────────────────────────────────────────────────</text>
+</g>
+</svg>

@@ -1,0 +1,4 @@
+# An app's theme: the shared look, in the app's own color.
+name = "machines"
+extends = "graphite"
+brand = "#6c9eff"

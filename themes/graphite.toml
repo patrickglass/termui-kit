@@ -1,0 +1,30 @@
+# Graphite, the shared look for command-line programs: calm grey text and rules,
+# with color kept for state. Each color has a value for dark and for light
+# backgrounds, and a slot for terminals with 16 colors. An app extends this and
+# sets its own `band`. See docs/design-system.md.
+name = "graphite"
+extends = "default"
+
+[palette]
+graphite = { dark = "#8b8b93", light = "#67676e", ansi = "dark-gray" }
+line = { dark = "#5a5a65", light = "#a9a9b3", ansi = "dark-gray" }
+fill = { dark = "#25252b", light = "#e6e6eb", ansi = "reset" }
+leaf = { dark = "#4cc38a", light = "#156a41", ansi = "green" }
+amber = { dark = "#f2c14e", light = "#8a5200", ansi = "yellow" }
+rose = { dark = "#f2555a", light = "#c8232f", ansi = "red" }
+teal = { dark = "#3dc1c1", light = "#0a6c6c", ansi = "cyan" }
+leaf-fill = { dark = "#1d4a35", light = "#bfe5cf", ansi = "green" }
+rose-fill = { dark = "#5a2226", light = "#f6c9cc", ansi = "red" }
+
+[roles]
+muted = { fg = "graphite" }
+border = { fg = "line" }
+success = { fg = "leaf" }
+warning = { fg = "amber" }
+error = { fg = "rose" }
+code = { fg = "teal" }
+diff-added = { fg = "leaf" }
+diff-removed = { fg = "rose" }
+diff-added-word = { bg = "leaf-fill" }
+diff-removed-word = { bg = "rose-fill" }
+selected = { bg = "fill" }
