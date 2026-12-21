@@ -34,7 +34,7 @@ command that needs it.
 | In the starter | Change it to |
 | --- | --- |
 | `src/brand.toml` | Your program's `name` and its one `brand` color. Use the same name in `themes.spec("…")`. |
-| `MACHINES` | Your data, loaded before `run_on` or sent in as a `Msg`. |
+| `MACHINES` | Your data, loaded before `run_on`, or asked for in `Model::init` and sent in as a `Msg`. |
 | `enum Stage` | One variant per screen, holding that screen's widgets. |
 | `enum Effect` | Everything the program does to the outside world, as data. |
 | `enum Msg` | What comes back from that work. |
@@ -44,6 +44,8 @@ command that needs it.
 
 ## 3. Keep these rules
 
+- **Start work in `init`,** which runs once before the first frame, not on the first
+  key: a screen that loads its data says so at once.
 - **`update` does no work.** No files, network, processes, or clock. Record an
   effect with `cx.effect(…)`, and take the time from `cx.now()`.
 - **`view` only draws,** for exactly the width it is given. Compose with

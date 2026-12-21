@@ -513,6 +513,32 @@ mod driver_tests {
 
     const SMALL: Size = Size::new(30, 5);
 
+    /// Starts by printing a line and asking for work.
+    struct Starter;
+
+    impl Model for Starter {
+        type Msg = ();
+        type Effect = &'static str;
+
+        fn init(&mut self, cx: &mut Cx<&'static str>) {
+            cx.print([Line::raw("started")]);
+            cx.effect("load");
+        }
+
+        fn update(&mut self, _event: Event<()>, _cx: &mut Cx<&'static str>) {}
+
+        fn view(&self, size: Size) -> Block {
+            Block::new(size.width)
+        }
+    }
+
+    #[test]
+    fn a_driver_starts_the_model_before_its_first_frame() {
+        let mut driver = Driver::new(Starter, SMALL);
+        assert_eq!(driver.take_effects(), ["load"]);
+        assert_eq!(driver.screen()[0], "started");
+    }
+
     fn driver() -> Driver<Chat> {
         Driver::new(Chat::default(), SMALL)
     }

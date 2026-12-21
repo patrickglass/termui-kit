@@ -14,7 +14,7 @@ use rustix::termios::{LocalModes, Winsize, tcgetattr, tcsetwinsize};
 use termui::input::{Input, KeyCode, KeyEvent, KeyModifiers};
 use termui::layout::{Block, Size};
 use termui::render::Inline;
-use termui::runtime::{Cx, Event, Model, run_on};
+use termui::runtime::{Cx, Event, Host, Model, run_on};
 use termui::term::{InputReader, Options, Terminal, output_size, print};
 use termui::text::{Color, Line, Modifier, Span, Style};
 use termui::theme::ColorDepth;
@@ -446,6 +446,55 @@ impl Model for Prompt {
     fn view(&self, size: Size) -> Block {
         Block::from_lines(size.width, [Line::raw("pick one")])
     }
+}
+
+/// Asks for its data at start, and quits when the data arrives.
+struct Loader;
+
+impl Model for Loader {
+    type Msg = &'static str;
+    type Effect = &'static str;
+
+    fn init(&mut self, cx: &mut Cx<&'static str>) {
+        cx.effect("load");
+    }
+
+    fn update(&mut self, event: Event<&'static str>, cx: &mut Cx<&'static str>) {
+        if let Event::App(data) = event {
+            cx.print([Line::raw(data)]);
+            cx.quit();
+        }
+    }
+
+    fn view(&self, size: Size) -> Block {
+        Block::from_lines(size.width, [Line::raw("loading")])
+    }
+}
+
+/// Loads on a thread, as an app's host would.
+struct Loads;
+
+impl Host<Loader> for Loads {
+    fn perform(&mut self, effect: &'static str, send: &mpsc::Sender<&'static str>) {
+        assert_eq!(effect, "load");
+        let send = send.clone();
+        std::thread::spawn(move || send.send("loaded").unwrap());
+    }
+}
+
+/// The work a model asks for at start begins without waiting for a key.
+#[test]
+fn a_program_starts_its_work_before_any_key() {
+    let _lock = one_at_a_time();
+    let (_controller, terminal) = pseudo_terminal(80, 24);
+    let (done, finished) = mpsc::channel();
+    std::thread::spawn(move || {
+        let inline = Inline::new(ColorDepth::NoColor);
+        let ran = run_on(&terminal, &terminal, Loader, inline, &mut Loads).map(|_| ());
+        done.send(ran.map_err(|error| error.to_string())).unwrap();
+    });
+    let ran = finished.recv_timeout(std::time::Duration::from_secs(5));
+    assert_eq!(ran, Ok(Ok(())), "it waited for a key");
 }
 
 /// A program draws on the output it is given and takes keys from the input it

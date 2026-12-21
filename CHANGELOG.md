@@ -2,6 +2,12 @@
 
 Before 1.0, a new minor version may break an app; a patch version does not.
 
+## Unreleased
+
+- **`Model::init`** asks for the first work, such as loading data, before any key is
+  pressed. `run_on`, `Program::new`, and the test driver call it once, before the
+  first frame. Its default does nothing.
+
 ## 0.1.0 (2026-12-21)
 
 The first release.
