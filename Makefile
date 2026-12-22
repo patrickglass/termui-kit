@@ -1,18 +1,25 @@
-.PHONY: ci test showcase gallery figures
+.PHONY: ci fmt lint build test check-figures showcase gallery figures
 
 # Everything CI checks.
-ci:
+ci: fmt lint build test check-figures
+
+fmt:
 	cargo fmt --check
+
+lint:
 	cargo clippy --locked --all-targets --all-features -- -D warnings
 	cargo clippy --locked --lib --no-default-features -- -D warnings
-	cargo test --locked --all-features --lib --tests --examples
-	cargo test --locked --all-features --doc
+
+build:
+	cargo build --locked --all-features
 	RUSTDOCFLAGS="-D warnings" cargo doc --locked --all-features --no-deps
-	$(MAKE) figures
-	git diff --exit-code docs/images
 
 test:
-	cargo test --all-features
+	cargo test --locked --all-features --lib --tests --examples
+	cargo test --locked --all-features --doc
+
+check-figures: figures
+	git diff --exit-code docs/images
 
 # The interactive tour.
 showcase:
