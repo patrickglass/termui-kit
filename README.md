@@ -189,8 +189,12 @@ driver, and `samples` adds the gallery's sample widgets.
 
 ## Develop
 
-`make ci` runs every check. See [AGENTS.md](AGENTS.md) for the rules a change
-must keep. To try a local checkout from another project, without editing it:
+`make ci` runs the standard checks. Run `make scan` separately to check the
+checkout for known dependency vulnerabilities using [Grype](https://oss.anchore.com/docs/installation/grype/).
+If Grype is missing from `PATH`, the target uses `go install` to install a
+pinned version in `target/tools` and reuses it on subsequent runs.
+See [AGENTS.md](AGENTS.md) for the rules a change must keep. To try a local
+checkout from another project, without editing it:
 
 ```sh
 cargo --config 'patch."https://github.com/patrickglass/termui-kit".termui-kit.path="../termui-kit"' test
