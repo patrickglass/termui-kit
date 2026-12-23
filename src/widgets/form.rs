@@ -12,6 +12,8 @@
 //!     .text_field("name", "Name")
 //!     .placeholder("my-service")
 //!     .pick_one("region", "Region", ["Oregon", "Frankfurt"])
+//!     .number_field("memory", "Memory (GiB)", 1..=64)
+//!     .placeholder("Default")
 //!     .check_box("public", "Reachable from the internet", false)
 //!     .slider("copies", "Copies", 1..=5, 2)
 //!     .submit("Create");
@@ -20,12 +22,14 @@
 //! # let key = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
 //! if form.handle(key) == Handled::Action(FormAction::Submitted) {
 //!     let (name, region) = (form.text("name"), form.picked("region"));
-//!     # assert_eq!((name, region), ("", 0));
+//!     let memory = form.amount("memory"); // None when left empty
+//!     # assert_eq!((name, region, memory), ("", 0, None));
 //! }
 //! ```
 //!
-//! Enter goes to the next field and presses the button. Esc and anything else a
-//! field has no use for are [`Handled::Ignored`], for the app.
+//! Enter goes to the next field and presses the button. Up and Down step a
+//! number field, and leave a field that has no use for them. Esc and anything
+//! else a field has no use for are [`Handled::Ignored`], for the app.
 
 use std::ops::RangeInclusive;
 
@@ -36,6 +40,7 @@ use crate::theme::Theme;
 use crate::widgets::Handled;
 use crate::widgets::controls::{Button, ButtonVariant, CheckBox, Slider};
 use crate::widgets::field::{Field, FieldKind};
+use crate::widgets::number::{NUMBER_KEY, NumberInput};
 use crate::widgets::picker::Picker;
 use crate::widgets::text_input::TextInput;
 
@@ -44,7 +49,8 @@ pub const FORM_KEY: &str = "form";
 /// The name of the button, for [`Form::focused`] and [`Form::focus_on`].
 pub const SUBMIT: &str = "submit";
 
-/// Checks a text field. The error says what to type, and is drawn under it.
+/// Checks a text or number field. The error says what to type, and is drawn
+/// under it.
 pub type Rule = fn(&str) -> Result<(), String>;
 
 /// What a form reports.
@@ -79,6 +85,10 @@ enum Control {
         label: String,
         kind: FieldKind,
         input: Box<TextInput>,
+        rule: Option<Rule>,
+    },
+    Number {
+        input: Box<NumberInput>,
         rule: Option<Rule>,
     },
     Pick(Picker),
@@ -124,6 +134,23 @@ impl Form {
             label: label.into(),
             kind: FieldKind::Secret,
             input: Box::new(TextInput::secret()),
+            rule: None,
+        };
+        self.with(name, control)
+    }
+
+    /// Add a whole number in `range`, empty at first. It takes only digits, and
+    /// Up and Down step it. A number outside the range is refused when the form
+    /// is submitted; an empty field is not, unless a rule says so.
+    #[must_use]
+    pub fn number_field(
+        self,
+        name: &'static str,
+        label: impl Into<String>,
+        range: RangeInclusive<u32>,
+    ) -> Self {
+        let control = Control::Number {
+            input: Box::new(NumberInput::new(label, range)),
             rule: None,
         };
         self.with(name, control)
@@ -185,28 +212,43 @@ impl Form {
         self.with(SUBMIT, Control::Submit(button))
     }
 
-    /// Shown in the text field just added while it is empty.
+    /// Shown in the text or number field just added while it is empty.
     #[must_use]
     pub fn placeholder(mut self, text: impl Into<String>) -> Self {
-        if let Some(Control::Text { input, .. }) = self.last() {
-            input.placeholder = text.into();
+        match self.last() {
+            Some(Control::Text { input, .. }) => input.placeholder = text.into(),
+            Some(Control::Number { input, .. }) => input.placeholder = text.into(),
+            _ => {}
         }
         self
     }
 
-    /// Start the text field just added with `text`.
+    /// Start the text or number field just added with `text`.
     #[must_use]
     pub fn value(mut self, text: &str) -> Self {
-        if let Some(Control::Text { input, .. }) = self.last() {
-            input.set_text(text);
+        match self.last() {
+            Some(Control::Text { input, .. }) => input.set_text(text),
+            Some(Control::Number { input, .. }) => input.set_text(text),
+            _ => {}
         }
         self
     }
 
-    /// Check the text field just added when the form is submitted.
+    /// Set how far an arrow moves the number field just added: to the next
+    /// multiple of `n`. It is 1 to begin with, and 0 counts as 1.
+    #[must_use]
+    pub fn step(mut self, n: u32) -> Self {
+        if let Some(Control::Number { input, .. }) = self.last() {
+            input.set_step(n);
+        }
+        self
+    }
+
+    /// Check the text or number field just added when the form is submitted. A
+    /// number is checked against its range first.
     #[must_use]
     pub fn valid(mut self, check: Rule) -> Self {
-        if let Some(Control::Text { rule, .. }) = self.last() {
+        if let Some(Control::Text { rule, .. } | Control::Number { rule, .. }) = self.last() {
             *rule = Some(check);
         }
         self
@@ -216,10 +258,11 @@ impl Form {
         self.fields.last_mut().map(|entry| &mut entry.control)
     }
 
-    /// The text in a text or secret field.
+    /// The text in a text or secret field, or the digits in a number field.
     pub fn text(&self, name: &str) -> &str {
         match self.control(name) {
             Control::Text { input, .. } => input.text(),
+            Control::Number { input, .. } => input.text(),
             _ => panic!("the form field {name:?} holds no text"),
         }
     }
@@ -245,7 +288,17 @@ impl Form {
         }
     }
 
-    /// Where a slider is.
+    /// The number in a number field, or `None` when it is empty. Until the form
+    /// is submitted it may be outside the range, and is `None` when it is too
+    /// large for a `u32`.
+    pub fn amount(&self, name: &str) -> Option<u32> {
+        match self.control(name) {
+            Control::Number { input, .. } => input.value(),
+            _ => panic!("the form field {name:?} is not a number field"),
+        }
+    }
+
+    /// Where a slider is. [`amount`](Self::amount) reads a number field.
     pub fn number(&self, name: &str) -> i32 {
         match self.control(name) {
             Control::Slider(slider) => slider.shown_value().round() as i32,
@@ -253,12 +306,14 @@ impl Form {
         }
     }
 
-    /// Replace the text in a text or secret field.
+    /// Replace the text in a text or secret field, or the number in a number
+    /// field, which ignores text that is not a whole number.
     pub fn set_text(&mut self, name: &str, text: &str) {
         let entry = self.entry(name);
         entry.error = None;
         match &mut entry.control {
             Control::Text { input, .. } => input.set_text(text),
+            Control::Number { input, .. } => input.set_text(text),
             _ => panic!("the form field {name:?} holds no text"),
         }
     }
@@ -307,7 +362,19 @@ impl Form {
 
     /// Give the keyboard to a field.
     pub fn focus_on(&mut self, name: &str) {
-        self.focus = self.position(name);
+        self.focus_at(self.position(name));
+    }
+
+    fn focus_at(&mut self, at: usize) {
+        if at == self.focus {
+            return;
+        }
+        self.focus = at;
+        if let Some(Control::Number { input, .. }) =
+            self.fields.get_mut(at).map(|entry| &mut entry.control)
+        {
+            input.replace_next();
+        }
     }
 
     /// Handle whatever arrived: a key, a paste, or a click.
@@ -334,14 +401,18 @@ impl Form {
         let name = entry.name;
         let plain = |code| key.is(code, KeyModifiers::NONE);
         if key.code == KeyCode::Tab {
-            return self.step(1);
+            return self.move_focus(1);
         }
         if key.code == KeyCode::BackTab {
-            return self.step(-1);
+            return self.move_focus(-1);
         }
         if plain(KeyCode::Enter) {
             let last = self.focus + 1 == self.fields.len();
-            return if last { self.finish() } else { self.step(1) };
+            return if last {
+                self.finish()
+            } else {
+                self.move_focus(1)
+            };
         }
         let handled = match &mut entry.control {
             Control::Text { input, .. } => {
@@ -352,6 +423,7 @@ impl Form {
                     _ => Handled::Action(()),
                 }
             }
+            Control::Number { input, .. } => input.handle(key).map(|_| ()),
             Control::Pick(picker) => match picker.handle(key) {
                 Handled::Consumed if !picker.multiple => picker.pick(picker.cursor).map(|_| ()),
                 other => other.map(|_| ()),
@@ -368,13 +440,14 @@ impl Form {
         match handled {
             Handled::Action(()) => self.changed(name),
             Handled::Consumed => Handled::Consumed,
-            Handled::Ignored if plain(KeyCode::Down) => self.step(1),
-            Handled::Ignored if plain(KeyCode::Up) => self.step(-1),
+            Handled::Ignored if plain(KeyCode::Down) => self.move_focus(1),
+            Handled::Ignored if plain(KeyCode::Up) => self.move_focus(-1),
             Handled::Ignored => Handled::Ignored,
         }
     }
 
-    /// Put pasted text in the text field with the keyboard.
+    /// Put pasted text in the text or number field with the keyboard. A number
+    /// field takes only a whole number.
     pub fn paste(&mut self, text: &str) -> Handled<FormAction> {
         let Some(entry) = self.fields.get_mut(self.focus) else {
             return Handled::Ignored;
@@ -382,6 +455,11 @@ impl Form {
         let name = entry.name;
         match &mut entry.control {
             Control::Text { input, .. } => input.insert(text),
+            Control::Number { input, .. } => {
+                if !matches!(input.paste(text), Handled::Action(_)) {
+                    return Handled::Consumed;
+                }
+            }
             _ => return Handled::Ignored,
         }
         self.changed(name)
@@ -393,14 +471,16 @@ impl Form {
         let Some((at, inner)) = hit.and_then(split) else {
             return Handled::Ignored;
         };
-        let Some(entry) = self.fields.get_mut(at) else {
+        if at >= self.fields.len() {
             return Handled::Ignored;
-        };
-        self.focus = at;
+        }
+        self.focus_at(at);
+        let entry = &mut self.fields[at];
         let name = entry.name;
         let hit = |key| Some(HitId::new(key, inner));
         let handled = match &mut entry.control {
             Control::Text { .. } => Handled::Consumed,
+            Control::Number { input, .. } => input.click(hit(NUMBER_KEY)).map(|_| ()),
             Control::Pick(picker) => picker
                 .click(hit(crate::widgets::picker::PICKER_OPTION_KEY))
                 .map(|_| ()),
@@ -418,9 +498,9 @@ impl Form {
         }
     }
 
-    fn step(&mut self, by: isize) -> Handled<FormAction> {
+    fn move_focus(&mut self, by: isize) -> Handled<FormAction> {
         let count = self.fields.len() as isize;
-        self.focus = (self.focus as isize + by).rem_euclid(count) as usize;
+        self.focus_at((self.focus as isize + by).rem_euclid(count) as usize);
         Handled::Consumed
     }
 
@@ -429,25 +509,28 @@ impl Form {
         Handled::Action(FormAction::Changed(name))
     }
 
-    /// Check every rule. The first field that fails one gets the keyboard.
+    /// Check every number's range and every rule. The first field that fails one gets the keyboard.
     fn finish(&mut self) -> Handled<FormAction> {
         let mut failed = None;
         for (at, entry) in self.fields.iter_mut().enumerate() {
-            let Control::Text {
-                input,
-                rule: Some(rule),
-                ..
-            } = &entry.control
-            else {
-                continue;
+            let checked = match &entry.control {
+                Control::Text {
+                    input,
+                    rule: Some(rule),
+                    ..
+                } => rule(input.text()),
+                Control::Number { input, rule } => input
+                    .check()
+                    .and_then(|()| rule.map_or(Ok(()), |rule| rule(input.text()))),
+                _ => continue,
             };
-            entry.error = rule(input.text()).err();
+            entry.error = checked.err();
             if entry.error.is_some() && failed.is_none() {
                 failed = Some(at);
             }
         }
         if let Some(at) = failed {
-            self.focus = at;
+            self.focus_at(at);
             return Handled::Consumed;
         }
         Handled::Action(FormAction::Submitted)
@@ -458,6 +541,7 @@ impl Form {
         let next = ("tab", "next");
         match self.fields.get(self.focus).map(|entry| &entry.control) {
             Some(Control::Text { .. }) => vec![next],
+            Some(Control::Number { .. }) => vec![("↑↓", "change"), next],
             Some(Control::Pick(picker)) if picker.multiple => {
                 vec![("←→", "move"), ("space", "choose"), next]
             }
@@ -505,6 +589,12 @@ impl Entry {
                 return field
                     .render_input(input, theme, width)
                     .clickable(HitId::new(FORM_KEY, 0));
+            }
+            Control::Number { input, .. } => {
+                let mut input = input.clone();
+                input.focused = focused;
+                input.error.clone_from(&self.error);
+                return input.render(theme, width);
             }
             Control::Pick(picker) => {
                 let mut picker = picker.clone();
@@ -563,6 +653,8 @@ pub(crate) fn samples(theme: &Theme) -> Vec<super::Sample> {
                 .value("billing api")
                 .secret_field("token", "Deploy token")
                 .value("hunter22")
+                .number_field("memory", "Memory (GiB)", 1..=64)
+                .placeholder("Default")
                 .pick_one("region", "Region", ["Oregon", "Frankfurt", "Tokyo"])
                 .check_box("public", "Reachable from the internet", true)
                 .slider("copies", "Copies", 1..=5, 2)

@@ -187,7 +187,8 @@ pub(crate) fn core_glyph_problem(name: &str, glyph: &Glyph) -> Option<String> {
             "a whole number of milliseconds, at least 1",
             matches!(glyph, Glyph::Number(ms) if *ms >= 1),
         ),
-        "pointer" | "rule" | "bullet" | "check" | "cross" | "pending" | "separator" => (
+        "pointer" | "rule" | "bullet" | "check" | "cross" | "pending" | "separator" | "step-up"
+        | "step-down" => (
             "a string",
             matches!(glyph, Glyph::Text(text) if !text.is_empty()),
         ),
@@ -283,6 +284,8 @@ impl ThemeSpec {
                 cross,
                 pending,
                 separator,
+                step_up,
+                step_down,
             } = Glyphs::default();
             let glyphs = [
                 ("border", Glyph::Border(border)),
@@ -295,6 +298,8 @@ impl ThemeSpec {
                 ("cross", Glyph::Text(cross)),
                 ("pending", Glyph::Text(pending)),
                 ("separator", Glyph::Text(separator)),
+                ("step-up", Glyph::Text(step_up)),
+                ("step-down", Glyph::Text(step_down)),
             ]
             .into_iter()
             .map(|(name, glyph)| (name.to_owned(), glyph))
@@ -566,6 +571,8 @@ impl ThemeSpec {
                 cross: text("cross", fallback.cross),
                 pending: text("pending", fallback.pending),
                 separator: text("separator", fallback.separator),
+                step_up: text("step-up", fallback.step_up),
+                step_down: text("step-down", fallback.step_down),
             },
         }
     }

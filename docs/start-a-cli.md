@@ -108,6 +108,8 @@ fn new_service() -> Form {
         .text_field("name", "Name")
         .valid(|name| if name.is_empty() { Err("Give it a name".into()) } else { Ok(()) })
         .pick_one("region", "Region", ["Oregon", "Frankfurt"])
+        .number_field("memory", "Memory (GiB)", 1..=64)
+        .placeholder("Default")
         .slider("copies", "Copies", 1..=5, 2)
         .submit("Create")
 }
@@ -120,7 +122,8 @@ fn answers(form: &mut Form, input: &Input) -> Option<(String, usize, i32)> {
 ```
 
 Draw it with `form.render(theme, width)` as a `Screen`'s body, and list
-`form.keys()` in its keys. Esc is left to your program.
+`form.keys()` in its keys. Esc is left to your program. `form.amount("memory")` is
+the number in the memory box, or `None` when it was left empty.
 
 Rows that come and go need a key, so that the selection stays on the same one:
 

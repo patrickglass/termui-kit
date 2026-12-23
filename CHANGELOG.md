@@ -7,6 +7,10 @@ Before 1.0, a new minor version may break an app; a patch version does not.
 - **`Model::init`** asks for the first work, such as loading data, before any key is
   pressed. `run_on`, `Program::new`, and the test driver call it once, before the
   first frame. Its default does nothing.
+- **A number field.** `Form::number_field` adds a box for a whole number that takes
+  only digits. Up and Down, or a click on its arrows, step it, and `Form::step` sets
+  how far. Read it with `Form::amount`. Outside a form, use `widgets::number::NumberInput`.
+  The arrows are two new core glyphs, `step-up` and `step-down`.
 
 ## 0.1.0 (2026-12-21)
 

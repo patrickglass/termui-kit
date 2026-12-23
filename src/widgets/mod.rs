@@ -14,6 +14,7 @@ pub mod layers;
 pub mod list;
 pub mod media;
 pub mod meter;
+pub mod number;
 pub mod picker;
 pub mod report;
 pub mod screen;
@@ -44,6 +45,7 @@ pub fn samples(theme: &crate::theme::Theme) -> Vec<Sample> {
     all.extend(controls::samples(theme));
     all.extend(picker::samples(theme));
     all.extend(field::samples(theme));
+    all.extend(number::samples(theme));
     all.extend(form::samples(theme));
     all.extend(screen::samples(theme));
     all.extend(tabs::samples(theme));

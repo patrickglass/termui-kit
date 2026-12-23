@@ -27,7 +27,7 @@ const FIGURES: [(&str, &[&str]); 5] = [
     ("questions", &["choice", "form", "grid", "tabs"]),
     (
         "content",
-        &["markdown", "card: titled", "controls", "field"],
+        &["markdown", "card: titled", "controls", "field", "number"],
     ),
 ];
 const COLUMNS: u16 = 72;

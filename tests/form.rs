@@ -231,3 +231,347 @@ fn a_short_screen_follows_the_field_with_the_keyboard() {
         "{shown}"
     );
 }
+
+fn sized() -> Form {
+    Form::new()
+        .text_field("name", "Name")
+        .number_field("cores", "Cores", 1..=64)
+        .placeholder("Default")
+        .number_field("memory", "Memory (GiB)", 1..=60)
+        .step(8)
+        .value("10")
+        .submit("Create")
+}
+
+const CHANGED: Handled<FormAction> = Handled::Action(FormAction::Changed("n"));
+
+/// One number field with the keyboard.
+fn number(range: std::ops::RangeInclusive<u32>, step: u32, value: &str) -> Form {
+    Form::new()
+        .number_field("n", "Number", range)
+        .step(step)
+        .value(value)
+}
+
+#[test]
+fn a_number_field_takes_digits_and_nothing_else() {
+    let mut form = number(1..=500, 1, "");
+    assert_eq!((form.text("n"), form.amount("n")), ("", None));
+    assert_eq!(press(&mut form, KeyCode::Char('4')), CHANGED);
+    for ch in ['x', '-', '.', ' ', '٣'] {
+        assert_eq!(press(&mut form, KeyCode::Char(ch)), Handled::Consumed);
+    }
+    assert_eq!(press(&mut form, KeyCode::Char('2')), CHANGED);
+    assert_eq!((form.text("n"), form.amount("n")), ("42", Some(42)));
+    for modifiers in [KeyModifiers::ALT, KeyModifiers::CONTROL] {
+        let key = KeyEvent::new(KeyCode::Char('7'), modifiers);
+        assert_eq!(form.handle(key), Handled::Ignored);
+    }
+    assert_eq!(press(&mut form, KeyCode::Esc), Handled::Ignored);
+    // No more digits than the range's end has.
+    press(&mut form, KeyCode::Char('0'));
+    assert_eq!(press(&mut form, KeyCode::Char('0')), Handled::Consumed);
+    assert_eq!(form.text("n"), "420");
+}
+
+#[test]
+fn a_number_field_takes_a_paste_only_when_all_of_it_is_a_number() {
+    let mut form = number(0..=500, 1, "7");
+    for text in ["", " \n", "12 GB", "-5", "1.5", "1 2", "1234"] {
+        assert_eq!(form.paste(text), Handled::Consumed, "{text:?}");
+        assert_eq!(form.text("n"), "7");
+    }
+    assert_eq!(form.paste(" 12\n"), CHANGED);
+    assert_eq!(form.text("n"), "12");
+    assert_eq!(form.paste("3"), CHANGED);
+    assert_eq!(form.text("n"), "123");
+    assert_eq!(form.paste("4"), Handled::Consumed);
+}
+
+#[test]
+fn arrows_step_a_number_and_stop_at_the_ends_of_its_range() {
+    let mut form = number(1..=3, 0, "2");
+    assert_eq!(press(&mut form, KeyCode::Up), CHANGED);
+    assert_eq!(press(&mut form, KeyCode::Up), Handled::Consumed);
+    assert_eq!(form.amount("n"), Some(3));
+    press(&mut form, KeyCode::Down);
+    press(&mut form, KeyCode::Down);
+    assert_eq!(press(&mut form, KeyCode::Down), Handled::Consumed);
+    assert_eq!((form.amount("n"), form.focused()), (Some(1), "n"));
+}
+
+#[test]
+fn a_bigger_step_goes_to_its_next_multiple() {
+    for (from, key, to) in [
+        ("10", KeyCode::Up, 16),
+        ("10", KeyCode::Down, 8),
+        ("16", KeyCode::Up, 24),
+        ("16", KeyCode::Down, 8),
+        ("8", KeyCode::Down, 4),
+        ("4", KeyCode::Up, 8),
+        ("96", KeyCode::Up, 100),
+        ("100", KeyCode::Down, 96),
+        ("10", KeyCode::PageUp, 88),
+        ("90", KeyCode::PageDown, 16),
+        ("50", KeyCode::PageUp, 100),
+        ("50", KeyCode::PageDown, 4),
+        // Typed past the end, an arrow brings it back.
+        ("999", KeyCode::Down, 100),
+        ("1", KeyCode::Up, 8),
+    ] {
+        let mut form = number(4..=100, 8, from);
+        assert_eq!(press(&mut form, key), CHANGED, "{from} {key:?}");
+        assert_eq!(form.amount("n"), Some(to), "{from} {key:?}");
+    }
+}
+
+#[test]
+fn an_empty_number_starts_at_the_first_value_the_arrows_reach() {
+    for (range, step, first) in [
+        (1..=64, 1, 1),
+        (0..=64, 8, 0),
+        (4..=64, 8, 8),
+        (8..=64, 8, 8),
+        (3..=5, 8, 3),
+    ] {
+        for key in [KeyCode::Up, KeyCode::Down, KeyCode::PageUp] {
+            let mut form = number(range.clone(), step, "");
+            assert_eq!(press(&mut form, key), CHANGED);
+            assert_eq!(form.amount("n"), Some(first), "{range:?} by {step}");
+        }
+    }
+}
+
+#[test]
+fn the_widest_range_never_overflows() {
+    let mut form = number(0..=u32::MAX, u32::MAX, "4294967295");
+    for key in [KeyCode::Up, KeyCode::PageUp] {
+        assert_eq!(press(&mut form, key), Handled::Consumed);
+    }
+    type_in(&mut form, "99999999999999999999");
+    assert_eq!((form.text("n"), form.amount("n")), ("9999999999", None));
+    assert_eq!(press(&mut form, KeyCode::Enter), Handled::Consumed);
+    assert!(text(&form, 40).contains("✗ Use 0–4294967295"));
+    press(&mut form, KeyCode::PageUp);
+    assert_eq!(form.amount("n"), Some(u32::MAX));
+    press(&mut form, KeyCode::PageDown);
+    assert_eq!(form.amount("n"), Some(0));
+    // A backward range is read forward rather than panicking.
+    #[expect(clippy::reversed_empty_ranges, reason = "the mistake under test")]
+    let mut form = number(9..=2, 1, "");
+    press(&mut form, KeyCode::Up);
+    assert_eq!(form.amount("n"), Some(2));
+}
+
+#[test]
+fn typing_replaces_a_number_that_just_took_the_keyboard_or_was_stepped() {
+    let mut form = sized();
+    for code in [KeyCode::Enter, KeyCode::Tab] {
+        press(&mut form, code);
+    }
+    assert_eq!(form.focused(), "memory");
+    type_in(&mut form, "24");
+    assert_eq!(form.text("memory"), "24");
+    press(&mut form, KeyCode::Up);
+    type_in(&mut form, "5");
+    assert_eq!(form.text("memory"), "5");
+
+    form.focus_on("cores");
+    form.focus_on("memory");
+    form.paste("6");
+    assert_eq!(form.text("memory"), "6");
+    form.focus_on("cores");
+    click(&mut form, "6 ");
+    type_in(&mut form, "7");
+    assert_eq!((form.text("memory"), form.focused()), ("7", "memory"));
+}
+
+#[test]
+fn editing_or_moving_the_cursor_first_keeps_the_number() {
+    for (keys, then) in [
+        (vec![KeyCode::Left], "192"),
+        (vec![KeyCode::Right], "129"),
+        (vec![KeyCode::End], "129"),
+        (vec![KeyCode::Home], "912"),
+        (vec![KeyCode::Backspace], "19"),
+        (vec![KeyCode::Home, KeyCode::Delete], "92"),
+    ] {
+        let mut form = number(1..=999, 1, "12");
+        for key in &keys {
+            press(&mut form, *key);
+        }
+        type_in(&mut form, "9");
+        assert_eq!(form.text("n"), then, "{keys:?}");
+    }
+}
+
+#[test]
+fn a_stepped_number_keeps_the_cursor_at_its_end() {
+    let theme = Theme::default_for(Colors::default());
+    let mut form = number(1..=64, 1, "9");
+    press(&mut form, KeyCode::Home);
+    press(&mut form, KeyCode::Up);
+    let cursor = form.render(&theme, 24).cursor().unwrap();
+    assert_eq!((cursor.x, cursor.y), (4, 1));
+}
+
+#[test]
+fn a_number_outside_its_range_is_refused_when_the_form_is_submitted() {
+    fn even(text: &str) -> Result<(), String> {
+        if text.is_empty() {
+            return Err("Say how many".into());
+        }
+        if text.ends_with(['1', '3', '5', '7', '9']) {
+            return Err("Use an even number".into());
+        }
+        Ok(())
+    }
+    let mut form = Form::new()
+        .number_field("cores", "Cores", 2..=64)
+        .valid(even)
+        .number_field("disk", "Disk", 1..=9)
+        .submit("Create");
+    let submit = |form: &mut Form| {
+        form.focus_on("submit");
+        press(form, KeyCode::Enter)
+    };
+    assert_eq!(submit(&mut form), Handled::Consumed);
+    assert_eq!(form.focused(), "cores");
+    assert!(text(&form, 30).contains("✗ Say how many"));
+    for (typed, error) in [("99", "✗ Use 2–64"), ("7", "✗ Use an even number")] {
+        form.set_text("cores", typed);
+        assert_eq!(submit(&mut form), Handled::Consumed);
+        assert!(text(&form, 30).contains(error), "{}", text(&form, 30));
+    }
+    // The error goes when the number changes, and an empty one is fine
+    // without a rule.
+    press(&mut form, KeyCode::Up);
+    assert!(!text(&form, 30).contains('✗'));
+    assert_eq!(
+        submit(&mut form),
+        Handled::Action(FormAction::Submitted),
+        "{}",
+        text(&form, 30)
+    );
+}
+
+#[test]
+fn an_app_can_set_a_number_but_only_to_one() {
+    let mut form = number(1..=64, 1, "8");
+    form.set_text("n", " 12 ");
+    assert_eq!(form.amount("n"), Some(12));
+    for refused in ["lots", "1234"] {
+        form.set_text("n", refused);
+        assert_eq!(form.amount("n"), Some(12));
+    }
+    form.set_text("n", "");
+    assert_eq!(form.amount("n"), None);
+}
+
+#[test]
+fn a_number_field_is_a_box_with_arrows_at_its_right_edge() {
+    let theme = Theme::default_for(Colors::default());
+    let mut form = sized();
+    assert_eq!(
+        text(&form, 24).lines().skip(4).take(7).collect::<Vec<_>>(),
+        [
+            "╭ Cores ───────────────╮",
+            "│ Default          ▴ ▾ │",
+            "╰──────────────────────╯",
+            "",
+            "╭ Memory (GiB) ────────╮",
+            "│ 10               ▴ ▾ │",
+            "╰──────────────────────╯",
+        ]
+    );
+    let style = |form: &Form, glyph: &str| {
+        let block = form.render(&theme, 24);
+        let spans = &block.lines()[5].spans;
+        let span = spans.iter().find(|span| span.content.contains(glyph));
+        span.unwrap().style.clone()
+    };
+    assert_eq!(style(&form, "▴"), theme.muted);
+    assert_eq!(style(&form, "Default"), theme.muted);
+    form.focus_on("cores");
+    assert_eq!(style(&form, "▴"), theme.accent);
+    assert_eq!(style(&form, "▾"), theme.accent);
+    assert_eq!(form.keys(), [("↑↓", "change"), ("tab", "next")]);
+}
+
+#[test]
+fn a_narrow_number_field_drops_its_arrows_before_it_cuts_anything() {
+    let form = |placeholder: &str| {
+        Form::new()
+            .number_field("n", "CPU", 1..=64)
+            .placeholder(placeholder)
+    };
+    let row = |form: &Form, width| text(form, width).lines().nth(1).unwrap().to_owned();
+    for (placeholder, width, drawn) in [
+        ("Standard", 12, "│ Standard │"),
+        ("Standard", 15, "│ Standard    │"),
+        ("Standard", 16, "│ Standard ▴ ▾ │"),
+        ("", 12, "│      ▴ ▾ │"),
+        ("", 10, "│        │"),
+    ] {
+        let mut form = form(placeholder);
+        assert_eq!(row(&form, width), drawn);
+        // Room for two digits and the cursor, so a value moves nothing.
+        type_in(&mut form, "64");
+        assert_eq!(row(&form, width).contains('▴'), drawn.contains('▴'));
+        assert!(row(&form, width).starts_with("│ 64"));
+    }
+}
+
+/// An app finds a box by the region that covers all of it.
+#[test]
+fn the_whole_number_box_and_each_arrow_can_be_clicked() {
+    let theme = Theme::default_for(Colors::default());
+    let mut form = sized();
+    let block = form.render(&theme, 24);
+    let boxes: Vec<_> = block
+        .hits()
+        .iter()
+        .map(|hit| hit.area)
+        .filter(|area| area.width == 24 && area.height == 3)
+        .map(|area| (area.x, area.y))
+        .collect();
+    assert_eq!(boxes, [(0, 0), (0, 4), (0, 8)]);
+    let corner = block.hit_at(0, 8);
+    for (x, y) in [(23, 10), (10, 9), (22, 9), (19, 8)] {
+        assert_eq!(block.hit_at(x, y), corner, "{x},{y}");
+    }
+
+    let up = block.hit_at(19, 9);
+    let down = block.hit_at(21, 9);
+    let memory = || Handled::Action(FormAction::Changed("memory"));
+    assert_eq!(form.click(up), memory());
+    assert_eq!(
+        (form.amount("memory"), form.focused()),
+        (Some(16), "memory")
+    );
+    form.focus_on("name");
+    assert_eq!(form.click(down), memory());
+    assert_eq!((form.amount("memory"), form.focused()), (Some(8), "memory"));
+    form.focus_on("name");
+    assert_eq!(form.click(corner), Handled::Consumed);
+    assert_eq!((form.amount("memory"), form.focused()), (Some(8), "memory"));
+    form.set_text("memory", "60");
+    assert_eq!(form.click(up), Handled::Consumed);
+}
+
+#[test]
+fn number_fields_fit_every_width() {
+    let theme = Theme::default_for(Colors::default());
+    for name in ["cores", "memory", "submit"] {
+        let mut form = sized();
+        form.set_error("memory", "Use 1–60");
+        form.focus_on(name);
+        assert_fits("number fields", 1..=140, |width| {
+            form.render(&theme, width).into_lines()
+        });
+    }
+    let form = number(0..=u32::MAX, 1, "4294967295");
+    assert_fits("a long number", 1..=140, |width| {
+        form.render(&theme, width).into_lines()
+    });
+}

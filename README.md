@@ -175,7 +175,7 @@ for laying out a screen.
 | --- | --- |
 | [`text`](src/text.rs), [`layout`](src/layout.rs) | Styled text measured by grapheme; wrapping, panels, and `Block`: lines with clickable regions and a cursor |
 | [`theme`](src/theme/mod.rs) | Roles, fades, and glyphs, resolved for the terminal's colors; TOML files |
-| [`widgets`](src/widgets/mod.rs) | Screen, form, band, table, list, filter list, choice, picker, grid, tabs, text input, field, card, steps, meter, spinner, report, and more |
+| [`widgets`](src/widgets/mod.rs) | Screen, form, band, table, list, filter list, choice, picker, grid, tabs, text input, number input, field, card, steps, meter, spinner, report, and more |
 | [`markdown`](src/markdown.rs) | Markdown as terminal lines, including while it streams |
 | [`input`](src/input.rs), [`keys`](src/keys.rs) | Key, mouse, and paste events; bindings that write their own help |
 | [`runtime`](src/runtime.rs) | `Model`, a blocking `run`, and `Program` for driving it from your own loop |

@@ -57,8 +57,8 @@
 //! characters (`top-left`, `top-right`, `bottom-left`, `bottom-right`,
 //! `horizontal`, `vertical`). `spinner` is a list of strings,
 //! `spinner-interval-ms` a whole number, and the other core glyphs
-//! (`pointer`, `rule`, `bullet`, `check`, `cross`, `pending`, `separator`) strings. An
-//! app glyph takes its kind from its value: a string, a list of strings, a
+//! (`pointer`, `rule`, `bullet`, `check`, `cross`, `pending`, `separator`,
+//! `step-up`, `step-down`) strings. An app glyph takes its kind from its value: a string, a list of strings, a
 //! number, or a border table.
 //!
 //! Unknown keys, bad values, undefined palette names, and `extends` loops or
@@ -368,6 +368,10 @@ pub struct Glyphs {
     pub pending: String,
     /// Separates fields that share one line, such as status fields.
     pub separator: String,
+    /// The arrow that makes a number larger.
+    pub step_up: String,
+    /// The arrow that makes a number smaller.
+    pub step_down: String,
 }
 
 impl Default for Glyphs {
@@ -383,6 +387,8 @@ impl Default for Glyphs {
             cross: "✗".to_owned(),
             pending: "○".to_owned(),
             separator: "·".to_owned(),
+            step_up: "▴".to_owned(),
+            step_down: "▾".to_owned(),
         }
     }
 }

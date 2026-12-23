@@ -71,6 +71,8 @@ since it stops both of those.
   warning that everyone has to read its own line above the answers.
 - A form is one column, in the order people think about it. Say what is wrong
   under the field, in words that say what to type.
+- Ask for a whole number in a number box, where the arrows step and typing makes
+  big jumps. Use a slider only for a short range where the exact value matters less.
 - The control with the keyboard is unmistakable: a button is filled, a field's
   border and label take the accent.
 
@@ -103,7 +105,7 @@ name, use a list.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="images/content-light.svg">
-  <img alt="Markdown, a card, buttons, check boxes, sliders, and form fields" src="images/content-dark.svg">
+  <img alt="Markdown, a card, buttons, check boxes, sliders, form fields, and number boxes" src="images/content-dark.svg">
 </picture>
 
 Use space and alignment before boxes. A border holds one question, one form
@@ -166,6 +168,7 @@ State has a shape before it has a color, so screens read in grayscale.
 | `✓` | `check` | Finished, passed |
 | `✗` | `cross` | Failed |
 | `·` | `separator` | Between facts on one line |
+| `▴ ▾` | `step-up`, `step-down` | Make a number larger or smaller |
 | `─` | `rule` | Between sections |
 | `╭ ╮ ╰ ╯` | `border` | Boxes: `rounded`, `square`, `heavy`, `double`, or `ascii` |
 

@@ -102,6 +102,8 @@ impl Parts {
             .placeholder("docs-preview")
             .secret_field("token", "Token")
             .value("correct-horse")
+            .number_field("port", "Port", 1..=65535)
+            .value("8080")
             .pick_many("extras", "Turn on", ["Backups", "Alerts", "Audit log"])
             .check_box("public", "Reachable from the internet", false)
             .slider("copies", "Copies", 1..=5, 2)
