@@ -11,15 +11,13 @@
 //! reader wakes, at least every [`IDLE_POLL`].
 
 use std::io;
-use std::os::fd::{AsFd, OwnedFd};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use rustix::event::{PollFd, PollFlags, Timespec, poll};
-
 use super::decode::{Decoder, ESC_QUIET};
+use super::sys::{self, OwnedDevice, Source};
 use crate::input::{Input, KeyEventKind, MouseEventKind};
 
 /// How long the reader waits for input before it checks the stop flag and the
@@ -136,19 +134,15 @@ impl InputReader {
     /// Start reading standard input, with resizes of standard output. `sink`
     /// gets every input in order, except key releases.
     pub fn spawn(sink: impl FnMut(Input) + Send + 'static) -> io::Result<Self> {
-        Self::spawn_on(
-            io::stdin().as_fd().try_clone_to_owned()?,
-            io::stdout().as_fd().try_clone_to_owned()?,
-            sink,
-        )
+        Self::spawn_on(sys::owned(io::stdin())?, sys::owned(io::stdout())?, sink)
     }
 
     /// Start reading `input`, and report a resize whenever the size of
     /// `output`, the terminal the interface draws on, changes. Input is read
     /// only while the reader runs; neither terminal is otherwise touched.
     pub fn spawn_on(
-        input: OwnedFd,
-        output: OwnedFd,
+        input: OwnedDevice,
+        output: OwnedDevice,
         sink: impl FnMut(Input) + Send + 'static,
     ) -> io::Result<Self> {
         let stop = Arc::new(AtomicBool::new(false));
@@ -156,7 +150,7 @@ impl InputReader {
         let mut sink = sink;
         let thread = thread::Builder::new()
             .name("termui-input".into())
-            .spawn(move || read_loop(&input, &output, &flag, &mut sink))?;
+            .spawn(move || read_loop(Source::new(input), &output, &flag, &mut sink))?;
         Ok(Self {
             stop,
             thread: Some(thread),
@@ -176,49 +170,24 @@ impl Drop for InputReader {
 }
 
 /// What one wait on the input terminal found.
-enum Wait {
+pub(crate) enum Wait<'a> {
     /// Bytes to decode.
-    Bytes(usize),
+    Bytes(&'a [u8]),
     /// Nothing within the wait.
     Idle,
     /// End of input, or an error that will not go away.
     Closed,
 }
 
-fn wait_and_read(input: &OwnedFd, wait: Duration, buffer: &mut [u8]) -> Wait {
-    let timeout = Timespec {
-        tv_sec: wait.as_secs().try_into().unwrap_or(i64::MAX),
-        tv_nsec: wait.subsec_nanos().into(),
-    };
-    let mut fds = [PollFd::new(input, PollFlags::IN)];
-    match poll(&mut fds, Some(&timeout)) {
-        Ok(0) => return Wait::Idle,
-        Ok(_) => {}
-        Err(rustix::io::Errno::INTR | rustix::io::Errno::AGAIN) => return Wait::Idle,
-        Err(_) => return Wait::Closed,
-    }
-    let ready = fds[0].revents();
-    if !ready.intersects(PollFlags::IN) {
-        // Hang-up or an error with nothing left to read.
-        return if ready.intersects(PollFlags::HUP | PollFlags::ERR | PollFlags::NVAL) {
-            Wait::Closed
-        } else {
-            Wait::Idle
-        };
-    }
-    match rustix::io::read(input, &mut *buffer) {
-        Ok(0) => Wait::Closed,
-        Ok(read) => Wait::Bytes(read),
-        Err(rustix::io::Errno::INTR | rustix::io::Errno::AGAIN) => Wait::Idle,
-        Err(_) => Wait::Closed,
-    }
-}
-
-fn read_loop(input: &OwnedFd, output: &OwnedFd, stop: &AtomicBool, sink: &mut dyn FnMut(Input)) {
+fn read_loop(
+    mut source: Source,
+    output: &OwnedDevice,
+    stop: &AtomicBool,
+    sink: &mut dyn FnMut(Input),
+) {
     let mut decoder = Decoder::default();
     let mut coalescer = Coalescer::default();
     let mut size = super::output_size(output);
-    let mut buffer = [0_u8; 4096];
     // Times are measured from here. When the last byte arrived: pending
     // bytes are flushed once the input has been quiet for `ESC_QUIET` since
     // then.
@@ -230,7 +199,7 @@ fn read_loop(input: &OwnedFd, output: &OwnedFd, stop: &AtomicBool, sink: &mut dy
             decoder.awaits_quiet(),
             started.elapsed().saturating_sub(last_byte),
         );
-        let found = wait_and_read(input, wait, &mut buffer);
+        let found = source.read(wait);
         let now = started.elapsed();
         let resized = super::output_size(output);
         if resized != size {
@@ -240,9 +209,9 @@ fn read_loop(input: &OwnedFd, output: &OwnedFd, stop: &AtomicBool, sink: &mut dy
             }
         }
         match found {
-            Wait::Bytes(read) => {
+            Wait::Bytes(bytes) => {
                 last_byte = now;
-                deliver(decoder.feed(&buffer[..read]), &mut coalescer, now, sink);
+                deliver(decoder.feed(bytes), &mut coalescer, now, sink);
             }
             Wait::Idle => {
                 if decoder.awaits_quiet() && now.saturating_sub(last_byte) >= ESC_QUIET {

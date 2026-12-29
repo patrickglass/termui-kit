@@ -1,6 +1,6 @@
 //! The real terminal: the only module of termui that touches it.
 //!
-//! [`Terminal`] is a guard over two terminal file descriptors: the input it
+//! [`Terminal`] is a guard over two terminal devices: the input it
 //! reads keys from and the output it draws on. Standard input and output by
 //! default; any pseudo-terminal in tests. While it lives the input is in raw
 //! mode, and the output has bracketed paste, the keyboard protocol that
@@ -11,34 +11,35 @@
 //! panic never leaves the terminal raw. There is no alternate screen and no
 //! mouse capture unless [`Options::mouse`] asks for it.
 //!
-//! Everything goes through those descriptors. Nothing here opens `/dev/tty`
+//! Everything goes through those devices. Nothing here opens `/dev/tty`
 //! (the process's controlling terminal), which need not be the terminal on
-//! those descriptors.
+//! those devices.
 //!
-//! The backend is Unix (macOS and Linux), through rustix, so this module needs
-//! no `unsafe`. Environment detection is in `env`, decoding input bytes in
+//! A device is a file descriptor on macOS and Linux (`unix`) and a console handle
+//! on Windows (`windows`); those two modules have the same items. Environment detection is in `env`, decoding input bytes in
 //! `decode`, and the reader thread in `input`.
 
-#[cfg(not(unix))]
-compile_error!("termui's terminal backend supports macOS and Linux only");
+#[cfg(not(any(unix, windows)))]
+compile_error!("termui's terminal backend supports macOS, Linux, and Windows only");
 
 mod decode;
 mod env;
 mod input;
+#[cfg_attr(windows, path = "term/windows.rs")]
+#[cfg_attr(not(windows), path = "term/unix.rs")]
+pub(crate) mod sys;
 
 use std::fmt;
 use std::io::{self, Write};
-use std::os::fd::{AsFd, OwnedFd};
 use std::panic::PanicHookInfo;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
-
-use rustix::termios::{OptionalActions, Termios, tcgetattr, tcsetattr};
 
 use crate::layout::{Lines, Size};
 use crate::render::write_lines;
 use crate::text::Line;
 use crate::theme::ColorDepth;
+use sys::{AsDevice, OwnedDevice};
 
 pub use env::{colors_from_env, detect_colors};
 pub use input::InputReader;
@@ -131,22 +132,18 @@ impl Terminal {
 
     /// Enter raw mode on standard input and output with `options`.
     pub fn enter_with(options: Options) -> io::Result<Self> {
-        Self::enter_on(
-            io::stdin().as_fd().try_clone_to_owned()?,
-            io::stdout().as_fd().try_clone_to_owned()?,
-            options,
-        )
+        Self::enter_on(sys::owned(io::stdin())?, sys::owned(io::stdout())?, options)
     }
 
     /// Enter raw mode on `input` and turn on the state `options` asks for on
     /// `output`. Fails when another terminal is entered in this process. If a
     /// later step fails, the error drops the guard, which undoes the steps
     /// already taken.
-    pub fn enter_on(input: OwnedFd, output: OwnedFd, options: Options) -> io::Result<Self> {
-        Self::enter_device(Box::new(FdDevice::new(input, output)?), options)
+    pub fn enter_on(input: OwnedDevice, output: OwnedDevice, options: Options) -> io::Result<Self> {
+        Self::enter_device(Box::new(SystemDevice::new(input, output)?), options)
     }
 
-    /// Enter `device` as [`Terminal::enter_on`] enters its descriptors.
+    /// Enter `device` as [`Terminal::enter_on`] enters its devices.
     fn enter_device(device: Box<dyn Device>, options: Options) -> io::Result<Self> {
         let restore = Arc::new(Restore {
             device,
@@ -236,7 +233,7 @@ impl Mode {
     const KEYBOARD: u8 = 1 << 4;
 }
 
-/// The terminal I/O a guard performs. The entered terminal is a [`FdDevice`];
+/// The terminal I/O a guard performs. The entered terminal is a [`SystemDevice`];
 /// tests put a recording device in its place.
 trait Device: Send + Sync {
     /// Write `text` to the output.
@@ -249,17 +246,17 @@ trait Device: Send + Sync {
     fn size(&self) -> Option<Size>;
 }
 
-/// The terminal on its two descriptors, with the input's settings as they were
+/// The terminal on its two devices, with their settings as they were
 /// before the guard entered it.
-struct FdDevice {
-    input: OwnedFd,
-    output: OwnedFd,
-    saved: Termios,
+struct SystemDevice {
+    input: OwnedDevice,
+    output: OwnedDevice,
+    saved: sys::Settings,
 }
 
-impl FdDevice {
-    fn new(input: OwnedFd, output: OwnedFd) -> io::Result<Self> {
-        let saved = tcgetattr(&input)
+impl SystemDevice {
+    fn new(input: OwnedDevice, output: OwnedDevice) -> io::Result<Self> {
+        let saved = sys::Settings::read(&input, &output)
             .map_err(|error| failed("read the input terminal's settings", error))?;
         Ok(Self {
             input,
@@ -269,19 +266,17 @@ impl FdDevice {
     }
 }
 
-impl Device for FdDevice {
+impl Device for SystemDevice {
     fn write(&self, text: &str) -> io::Result<()> {
-        write_all(&self.output, text)
+        sys::write_all(&self.output, text)
     }
 
     fn enter_raw(&self) -> io::Result<()> {
-        let mut raw = self.saved.clone();
-        raw.make_raw();
-        Ok(tcsetattr(&self.input, OptionalActions::Now, &raw)?)
+        self.saved.enter_raw(&self.input, &self.output)
     }
 
     fn restore_settings(&self) -> io::Result<()> {
-        Ok(tcsetattr(&self.input, OptionalActions::Now, &self.saved)?)
+        self.saved.restore(&self.input, &self.output)
     }
 
     fn size(&self) -> Option<Size> {
@@ -369,20 +364,6 @@ impl Restore {
     }
 }
 
-/// Write all of `text` to `output`, retrying short and interrupted writes.
-fn write_all(output: &OwnedFd, text: &str) -> io::Result<()> {
-    let mut bytes = text.as_bytes();
-    while !bytes.is_empty() {
-        match rustix::io::write(output, bytes) {
-            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
-            Ok(written) => bytes = &bytes[written..],
-            Err(rustix::io::Errno::INTR) => {}
-            Err(error) => return Err(error.into()),
-        }
-    }
-    Ok(())
-}
-
 /// The size of standard output's terminal in cells, or [`FALLBACK_SIZE`] when
 /// it cannot be read or reports zero (some pseudo-terminals do).
 pub fn size() -> Size {
@@ -398,9 +379,8 @@ pub fn stdout_size() -> Option<Size> {
 /// The size of the terminal `output` is, or `None` when it is not a terminal
 /// or reports a zero size. Every size termui uses, at entry and on resize,
 /// comes from here.
-pub fn output_size(output: impl AsFd) -> Option<Size> {
-    let size = rustix::termios::tcgetwinsize(output).ok()?;
-    (size.ws_col > 0 && size.ws_row > 0).then(|| Size::new(size.ws_col, size.ws_row))
+pub fn output_size(output: impl AsDevice) -> Option<Size> {
+    sys::size(output).filter(|size| size.width > 0 && size.height > 0)
 }
 
 /// Print lines without running a program, for a command that only reports.
@@ -421,12 +401,13 @@ pub fn output_size(output: impl AsFd) -> Option<Size> {
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub fn print(
-    mut output: impl Write + AsFd,
+    mut output: impl Write + AsDevice,
     depth: ColorDepth,
     draw: impl FnOnce(u16) -> Lines,
 ) -> io::Result<()> {
     let mut bytes = Vec::new();
-    if rustix::termios::isatty(&output) {
+    let terminal = sys::is_terminal(&output);
+    if terminal {
         let size = output_size(&output).unwrap_or(FALLBACK_SIZE);
         write_lines(&mut bytes, &draw(size.width), depth);
     } else {
@@ -436,8 +417,15 @@ pub fn print(
             .collect::<Lines>();
         write_lines(&mut bytes, &plain, ColorDepth::NoColor);
     }
-    output.write_all(&bytes)?;
-    output.flush()
+    let device = terminal.then(|| sys::owned(&output)).transpose()?;
+    let mut write = || {
+        output.write_all(&bytes)?;
+        output.flush()
+    };
+    match device {
+        Some(device) => sys::with_escapes(&device, write),
+        None => write(),
+    }
 }
 
 type PanicHook = Box<dyn Fn(&PanicHookInfo<'_>) + Send + Sync>;

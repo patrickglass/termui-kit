@@ -4,6 +4,8 @@ Before 1.0, a new minor version may break an app; a patch version does not.
 
 ## Unreleased
 
+- **Windows 10 and later.** The same programs run in a Windows console. Where macOS and
+  Linux take a file descriptor, such as in `run_on`, Windows takes a handle.
 - **`Model::init`** asks for the first work, such as loading data, before any key is
   pressed. `run_on`, `Program::new`, and the test driver call it once, before the
   first frame. Its default does nothing.

@@ -6,8 +6,18 @@
 use crate::theme::{Background, ColorDepth, Colors};
 
 /// Colors and background from the process environment.
+///
+/// Windows consoles show 24-bit color but do not set `TERM` or `COLORTERM` to
+/// say so. On Windows, colors are 24-bit when neither is set.
 pub fn detect_colors() -> Colors {
-    colors_from_env(|name| std::env::var(name).ok())
+    let get = |name: &str| std::env::var(name).ok();
+    if cfg!(windows) && get("TERM").is_none() {
+        colors_from_env(|name| {
+            get(name).or_else(|| (name == "COLORTERM").then(|| "truecolor".into()))
+        })
+    } else {
+        colors_from_env(get)
+    }
 }
 
 /// Colors and background from `get`, which returns a variable's value when it

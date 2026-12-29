@@ -71,6 +71,6 @@ A lone Esc is told apart from an escape sequence by 50 ms of quiet.
 
 The renderer is checked against a real terminal emulator: random frames are
 drawn, and the emulated screen must equal each frame. `tests/terminal.rs` runs the
-terminal guard and input reader on pseudo-terminals. `tests/kit.rs` covers the
-parts screens are built from. There are no stored snapshots; tests assert on rows,
+terminal guard and input reader on pseudo-terminals, and `tests/console.rs` does on
+Windows consoles. `tests/kit.rs` covers the parts screens are built from. There are no stored snapshots; tests assert on rows,
 styles, hits, and effects.

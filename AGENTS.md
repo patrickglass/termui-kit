@@ -16,7 +16,8 @@ the figures in `docs/images`.
   clock.
 - **Tests** assert on rows, styles, hits, and effects. No stored snapshots, and
   no sleeps.
-- **No `unsafe`,** and no new dependency without a reason in the pull request.
+- **No `unsafe`** where there is a safe way, and none outside `term/windows.rs`, which
+  says why it needs it. No new dependency without a reason in the pull request.
 
 ## Ask before anything is public
 
