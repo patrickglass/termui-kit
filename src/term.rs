@@ -28,6 +28,8 @@ mod input;
 #[cfg_attr(windows, path = "term/windows.rs")]
 #[cfg_attr(not(windows), path = "term/unix.rs")]
 pub(crate) mod sys;
+#[cfg(windows)]
+mod windows_console;
 
 use std::fmt;
 use std::io::{self, Write};

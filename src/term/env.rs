@@ -11,12 +11,18 @@ use crate::theme::{Background, ColorDepth, Colors};
 /// say so. On Windows, colors are 24-bit when neither is set.
 pub fn detect_colors() -> Colors {
     let get = |name: &str| std::env::var(name).ok();
-    if cfg!(windows) && get("TERM").is_none() {
-        colors_from_env(|name| {
-            get(name).or_else(|| (name == "COLORTERM").then(|| "truecolor".into()))
-        })
+    if cfg!(windows) {
+        colors_from_env(as_a_console(get))
     } else {
         colors_from_env(get)
+    }
+}
+
+/// `get`, with 24-bit color where neither `TERM` nor `COLORTERM` is set.
+fn as_a_console(get: impl Fn(&str) -> Option<String>) -> impl Fn(&str) -> Option<String> {
+    move |name| {
+        let unsaid = name == "COLORTERM" && get("TERM").is_none();
+        get(name).or_else(|| unsaid.then(|| "truecolor".into()))
     }
 }
 
@@ -116,6 +122,16 @@ mod tests {
         }
         let plain = colors_from_env(env(&[("TERM", "xterm")]));
         assert_eq!(plain.depth, ColorDepth::Ansi16);
+    }
+
+    #[test]
+    fn a_windows_console_is_twenty_four_bit_unless_it_says_otherwise() {
+        let depth = |pairs| colors_from_env(as_a_console(env(pairs))).depth;
+        assert_eq!(depth(&[]), ColorDepth::TrueColor);
+        assert_eq!(depth(&[("TERM", "xterm-256color")]), ColorDepth::Ansi256);
+        assert_eq!(depth(&[("COLORTERM", "yes")]), ColorDepth::Ansi16);
+        assert_eq!(depth(&[("TERM", "dumb")]), ColorDepth::NoColor);
+        assert_eq!(depth(&[("NO_COLOR", "1")]), ColorDepth::NoColor);
     }
 
     #[test]

@@ -31,6 +31,20 @@ jobs:
       - run: rustup toolchain install --profile minimal --component rustfmt,clippy --no-self-update
       - run: make ci
 
+  # The Makefile and the figures are left to the systems above.
+  windows:
+    name: Check (windows-2025)
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install --profile minimal --component rustfmt,clippy --no-self-update
+      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --all-features --lib --tests --examples
+      - run: cargo test --locked --all-features --doc
+
   # The oldest Rust the package claims to support.
   minimum-rust:
     name: Minimum Rust

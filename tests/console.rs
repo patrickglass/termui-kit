@@ -1,228 +1,28 @@
 //! termui's terminal backend on real Windows consoles: keys, text, paste, mouse,
-//! resizes, what is drawn, and the console's settings afterwards.
-//!
-//! A process has one console, so each test starts this test binary again on a
-//! pseudo-console of its own. That run takes the `on_console` branch, and this
-//! one types, and reads the screen through an emulator.
+//! resizes, what is drawn, and the console's settings afterwards. The second half is
+//! about the calls into Windows in `src/term/windows_console.rs`: records of every
+//! kind, full buffers, handles that are wrong or run out, and stopping.
 #![cfg(windows)]
-#![allow(unsafe_code)]
 
-use std::fs::File;
-use std::io::{self, Read, Write};
-use std::mem;
-use std::num::NonZero;
-use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-use std::ptr;
-use std::sync::mpsc::{self, Receiver};
+mod pseudo_console;
+
+use std::io::{self, Seek};
+use std::os::windows::io::{AsHandle, OwnedHandle};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use termui::input::Input;
+use pseudo_console::{
+    Console, LIMIT, Record, input, on_console, open_handles, put, set_code_page, settings,
+};
+use termui::input::{Input, KeyCode, KeyModifiers};
 use termui::layout::{Block, Size};
 use termui::render::Inline;
 use termui::runtime::{Cx, Event, Model, run_on};
-use termui::term::print;
+use termui::term::{InputReader, Options, Terminal, output_size, print};
 use termui::text::{Color, Line, Span, Style};
 use termui::theme::ColorDepth;
-use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
-use windows_sys::Win32::System::Console::{
-    COORD, ClosePseudoConsole, CreatePseudoConsole, GetConsoleMode, GetConsoleOutputCP, HPCON,
-    ResizePseudoConsole,
-};
-use windows_sys::Win32::System::Pipes::CreatePipe;
-use windows_sys::Win32::System::Threading::{
-    CreateProcessW, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT,
-    GetExitCodeProcess, InitializeProcThreadAttributeList, PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE,
-    PROCESS_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOEXW, TerminateProcess,
-    UpdateProcThreadAttribute, WaitForSingleObject,
-};
-
-const LIMIT: Duration = Duration::from_secs(10);
-
-/// An argument that marks the run on the pseudo-console. The test harness takes
-/// it as the name of one more test, which does not exist.
-const ON_CONSOLE: &str = "this-run-is-on-a-console";
-
-fn on_console() -> bool {
-    std::env::args().any(|arg| arg == ON_CONSOLE)
-}
-
-/// This test binary running one test on a pseudo-console.
-struct Console {
-    console: HPCON,
-    process: OwnedHandle,
-    keys: File,
-    output: Receiver<Vec<u8>>,
-    emulator: vt100::Parser,
-}
-
-fn cells(count: i16) -> NonZero<u16> {
-    NonZero::new(count.unsigned_abs()).unwrap()
-}
-
-fn pipe() -> (OwnedHandle, OwnedHandle) {
-    let (mut read, mut write) = (ptr::null_mut(), ptr::null_mut());
-    // SAFETY: both pointers outlive the call, and each handle gets one owner.
-    unsafe {
-        assert_ne!(CreatePipe(&mut read, &mut write, ptr::null(), 0), 0);
-        (
-            OwnedHandle::from_raw_handle(read),
-            OwnedHandle::from_raw_handle(write),
-        )
-    }
-}
-
-impl Console {
-    fn run(test: &str, cols: i16, rows: i16) -> Self {
-        let (console_in, keys) = pipe();
-        let (output, console_out) = pipe();
-        let mut console: HPCON = 0;
-        let size = COORD { X: cols, Y: rows };
-        let program = std::env::current_exe().unwrap();
-        let mut command: Vec<u16> = format!(
-            "\"{}\" --exact {test} {ON_CONSOLE} --nocapture\0",
-            program.display()
-        )
-        .encode_utf16()
-        .collect();
-        // SAFETY: every pointer is to a local that outlives the call it is passed
-        // to, the attribute list outlives the process's creation, and each handle
-        // that a call returns gets one owner.
-        let process = unsafe {
-            let result = CreatePseudoConsole(
-                size,
-                console_in.as_raw_handle(),
-                console_out.as_raw_handle(),
-                0,
-                &mut console,
-            );
-            assert_eq!(result, 0);
-            let mut bytes = 0;
-            InitializeProcThreadAttributeList(ptr::null_mut(), 1, 0, &mut bytes);
-            let mut list = vec![0_usize; bytes.div_ceil(mem::size_of::<usize>())];
-            let list = list.as_mut_ptr().cast();
-            assert_ne!(InitializeProcThreadAttributeList(list, 1, 0, &mut bytes), 0);
-            assert_ne!(
-                UpdateProcThreadAttribute(
-                    list,
-                    0,
-                    PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE as usize,
-                    console as *const _,
-                    mem::size_of::<HPCON>(),
-                    ptr::null_mut(),
-                    ptr::null(),
-                ),
-                0
-            );
-            let mut start = STARTUPINFOEXW::default();
-            start.StartupInfo.cb = mem::size_of::<STARTUPINFOEXW>() as u32;
-            // Without this the process may write to this one's pipes instead.
-            start.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-            start.lpAttributeList = list;
-            let mut started = PROCESS_INFORMATION::default();
-            let created = CreateProcessW(
-                ptr::null(),
-                command.as_mut_ptr(),
-                ptr::null(),
-                ptr::null(),
-                0,
-                EXTENDED_STARTUPINFO_PRESENT,
-                ptr::null(),
-                ptr::null(),
-                &raw const start.StartupInfo,
-                &mut started,
-            );
-            assert_ne!(created, 0, "{}", io::Error::last_os_error());
-            DeleteProcThreadAttributeList(list);
-            drop(OwnedHandle::from_raw_handle(started.hThread));
-            OwnedHandle::from_raw_handle(started.hProcess)
-        };
-        let (send, receive) = mpsc::channel();
-        thread::spawn(move || {
-            let mut output = File::from(output);
-            let mut buffer = [0; 4096];
-            while let Ok(read @ 1..) = output.read(&mut buffer) {
-                if send.send(buffer[..read].to_vec()).is_err() {
-                    break;
-                }
-            }
-        });
-        Self {
-            console,
-            process,
-            keys: File::from(keys),
-            output: receive,
-            emulator: vt100::Parser::new(cells(rows), cells(cols), 100),
-        }
-    }
-
-    fn send(&mut self, keys: &str) {
-        self.keys.write_all(keys.as_bytes()).unwrap();
-    }
-
-    fn resize(&mut self, cols: i16, rows: i16) {
-        self.emulator
-            .screen_mut()
-            .set_size(cells(rows), cells(cols));
-        // SAFETY: the pseudo-console is open until this value is dropped.
-        let result = unsafe { ResizePseudoConsole(self.console, COORD { X: cols, Y: rows }) };
-        assert_eq!(result, 0);
-    }
-
-    /// Read the screen until it shows `text`.
-    fn wait_for(&mut self, text: &str) {
-        let end = Instant::now() + LIMIT;
-        while !self.emulator.screen().contents().contains(text) {
-            let left = end.saturating_duration_since(Instant::now());
-            let Ok(bytes) = self.output.recv_timeout(left) else {
-                panic!(
-                    "waited for {text:?}:\n{}",
-                    self.emulator.screen().contents()
-                );
-            };
-            self.emulator.process(&bytes);
-        }
-    }
-
-    /// Wait for the run to end, and check that its own assertions passed.
-    fn finish(mut self) {
-        self.wait_for("test result: ok");
-        let mut code = 1;
-        // SAFETY: the process handle is open, and `code` outlives the call.
-        unsafe {
-            let wait = WaitForSingleObject(self.process.as_raw_handle(), 10_000);
-            assert_eq!(wait, WAIT_OBJECT_0);
-            GetExitCodeProcess(self.process.as_raw_handle(), &mut code);
-        }
-        assert_eq!(code, 0);
-    }
-}
-
-impl Drop for Console {
-    fn drop(&mut self) {
-        // SAFETY: both handles are open, and the pseudo-console is closed once.
-        // Ending a process that has ended does nothing.
-        unsafe {
-            TerminateProcess(self.process.as_raw_handle(), 1);
-            ClosePseudoConsole(self.console);
-        }
-    }
-}
-
-/// The settings of this process's console that termui changes.
-fn settings() -> (u32, u32, u32) {
-    let (mut input, mut output) = (0, 0);
-    // SAFETY: the standard handles are open, and both numbers outlive the calls.
-    unsafe {
-        assert_ne!(
-            GetConsoleMode(io::stdin().as_raw_handle(), &mut input),
-            0,
-            "standard input is not a console"
-        );
-        assert_ne!(GetConsoleMode(io::stderr().as_raw_handle(), &mut output), 0);
-        (input, output, GetConsoleOutputCP())
-    }
-}
 
 /// Shows its size and the last input, and quits on `q`.
 struct Echo {
@@ -237,7 +37,7 @@ impl Model for Echo {
         let Event::Input(input) = event else { return };
         self.last = match input {
             Input::Key(key) => {
-                if key.code == termui::input::KeyCode::Char('q') {
+                if key.code == KeyCode::Char('q') {
                     cx.quit();
                 }
                 format!("{:?} {:?}", key.code, key.modifiers)
@@ -310,7 +110,6 @@ fn modified_keys_are_told_apart() {
         run_on(io::stdin(), io::stderr(), echo, renderer, &mut ()).unwrap();
         return;
     }
-    use termui::input::{KeyCode, KeyModifiers};
     let mut console = Console::run("modified_keys_are_told_apart", 80, 24);
     console.wait_for("80x24");
     for (keys, code, modifiers) in [
@@ -354,7 +153,7 @@ fn a_panic_restores_the_console() {
     if on_console() {
         let before = settings();
         let caught = std::panic::catch_unwind(|| {
-            let _terminal = termui::term::Terminal::enter().unwrap();
+            let _terminal = Terminal::enter().unwrap();
             assert_ne!(settings(), before);
             panic!("on purpose");
         });
@@ -363,4 +162,337 @@ fn a_panic_restores_the_console() {
         return;
     }
     Console::run("a_panic_restores_the_console", 80, 24).finish();
+}
+
+/// A handle of its own for `console`.
+fn owned(console: impl AsHandle) -> OwnedHandle {
+    console.as_handle().try_clone_to_owned().unwrap()
+}
+
+/// A reader of the console, and what it reads.
+fn reader() -> (InputReader, Receiver<Input>) {
+    let (send, inputs) = mpsc::channel();
+    let reader = InputReader::spawn(move |input| {
+        let _ = send.send(input);
+    });
+    (reader.unwrap(), inputs)
+}
+
+/// The next `count` characters typed. Anything but a character fails the test.
+#[track_caller]
+fn typed(inputs: &Receiver<Input>, count: usize) -> String {
+    (0..count)
+        .map(|at| match inputs.recv_timeout(LIMIT) {
+            Ok(Input::Key(key)) => match key.code {
+                KeyCode::Char(character) => character,
+                other => panic!("character {at} was {other:?}"),
+            },
+            other => panic!("character {at} was {other:?}"),
+        })
+        .collect()
+}
+
+/// Check that nothing more is read.
+#[track_caller]
+fn silent(inputs: &Receiver<Input>) {
+    let more = inputs.recv_timeout(Duration::from_millis(200));
+    assert_eq!(more, Err(RecvTimeoutError::Timeout));
+}
+
+fn presses(text: &str) -> Vec<Record> {
+    text.encode_utf16()
+        .map(|unit| Record::Press(unit, 1))
+        .collect()
+}
+
+/// Run `body` on a console of its own.
+fn alone(test: &str, body: impl FnOnce()) {
+    if on_console() {
+        body();
+    } else {
+        Console::run(test, 80, 24).finish();
+    }
+}
+
+/// Only presses are read as keys, whatever bytes the other records have.
+#[test]
+fn records_that_are_not_keys_are_passed_over() {
+    alone("records_that_are_not_keys_are_passed_over", || {
+        let (_reader, inputs) = reader();
+        let others = [
+            Record::Mouse,
+            Record::Resize,
+            Record::Menu,
+            Record::Focus,
+            Record::Ctrl,
+            Record::Release(u16::from(b'x')),
+        ];
+        // Each alone, so that a read finds nothing else.
+        for other in others {
+            put(&[other]);
+        }
+        silent(&inputs);
+        let mut mixed = Vec::new();
+        for (at, letter) in ('a'..='z').enumerate() {
+            mixed.push(Record::Press(letter as u16, 1));
+            mixed.push(others[at % others.len()]);
+        }
+        put(&mixed);
+        assert_eq!(typed(&inputs, 26), ('a'..='z').collect::<String>());
+        silent(&inputs);
+    });
+}
+
+/// One read takes 128 records. Around that many, and with far more waiting,
+/// each arrives once and in order.
+#[test]
+fn full_buffers_lose_nothing() {
+    alone("full_buffers_lose_nothing", || {
+        let (_reader, inputs) = reader();
+        let text = |count: usize| -> String { ('!'..='~').cycle().take(count).collect() };
+        for count in [1, 127, 128, 129, 255, 256, 257, 20_000] {
+            put(&presses(&text(count)));
+            assert_eq!(typed(&inputs, count), text(count), "{count} records");
+        }
+        silent(&inputs);
+    });
+}
+
+/// A character of two units is whole even when one read ends between them.
+#[test]
+fn a_character_across_two_reads_is_whole() {
+    alone("a_character_across_two_reads_is_whole", || {
+        // Everything waits before the reader starts, so its first read is full.
+        let text = format!("{}😀é", "a".repeat(127));
+        put(&presses(&text));
+        let (_reader, inputs) = reader();
+        assert_eq!(typed(&inputs, 129), text);
+        // Half a character is dropped, and what follows is not.
+        put(&[Record::Press(0xd83d, 1)]);
+        put(&presses("b"));
+        put(&[Record::Press(0xde00, 1)]);
+        put(&presses("c"));
+        assert_eq!(typed(&inputs, 2), "bc");
+        silent(&inputs);
+    });
+}
+
+#[test]
+fn a_key_held_down_repeats() {
+    alone("a_key_held_down_repeats", || {
+        let (_reader, inputs) = reader();
+        let a = u16::from(b'a');
+        put(&[
+            Record::Press(a, 3),
+            Record::Press(a, 0),
+            Record::Press(a, 5_000),
+        ]);
+        assert_eq!(typed(&inputs, 5_004), "a".repeat(5_004));
+        silent(&inputs);
+    });
+}
+
+/// A reader stops while it waits, and leaves what comes next to the next one.
+#[test]
+fn a_reader_stops_at_once_and_leaves_later_input() {
+    alone("a_reader_stops_at_once_and_leaves_later_input", || {
+        for _ in 0..20 {
+            let (first, inputs) = reader();
+            put(&presses("a"));
+            assert_eq!(typed(&inputs, 1), "a");
+            let asked = Instant::now();
+            drop(first);
+            assert!(asked.elapsed() < Duration::from_secs(1));
+            assert_eq!(inputs.recv(), Err(mpsc::RecvError), "its thread has ended");
+            put(&presses("next"));
+            let (_second, inputs) = reader();
+            assert_eq!(typed(&inputs, 4), "next");
+        }
+    });
+}
+
+/// Entering, reading, drawing, and printing many times leaves no handle open.
+#[test]
+fn no_handle_is_left_open() {
+    alone("no_handle_is_left_open", || {
+        let round = || {
+            let terminal = Terminal::enter().unwrap();
+            drop(reader());
+            terminal.set_mouse(true).unwrap();
+            assert_eq!(terminal.size(), Size::new(80, 24));
+            drop(terminal);
+            print(io::stderr(), ColorDepth::NoColor, |_| vec![Line::raw("x")]).unwrap();
+        };
+        // The first ones may open what the process keeps.
+        (0..3).for_each(|_| round());
+        let open = open_handles();
+        (0..50).for_each(|_| round());
+        // Threads that just ended may take a moment to be let go.
+        let end = Instant::now() + LIMIT;
+        while open_handles() > open && Instant::now() < end {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(open_handles() <= open, "{} from {open}", open_handles());
+    });
+}
+
+/// A file or a pipe as input cannot be entered. The console is not touched, and a
+/// reader of it ends by itself.
+#[test]
+fn an_input_that_is_not_a_console_is_refused() {
+    alone("an_input_that_is_not_a_console_is_refused", || {
+        let before = settings();
+        let (pipe, _writer) = io::pipe().unwrap();
+        for handle in [
+            owned(tempfile::tempfile().unwrap()),
+            OwnedHandle::from(pipe),
+        ] {
+            let entered = Terminal::enter_on(
+                handle.try_clone().unwrap(),
+                owned(io::stderr()),
+                Options::default(),
+            );
+            let error = entered.unwrap_err().to_string();
+            let step = "could not read the input terminal's settings";
+            assert!(error.starts_with(step), "{error}");
+            assert_eq!(settings(), before);
+            assert_eq!(output_size(&handle), None);
+
+            let (send, inputs) = mpsc::channel();
+            let _reader = InputReader::spawn_on(handle, owned(io::stderr()), move |input| {
+                let _ = send.send(input);
+            });
+            let ended = inputs.recv_timeout(LIMIT);
+            assert_eq!(ended, Err(RecvTimeoutError::Disconnected));
+        }
+        // None of that keeps a terminal entered.
+        drop(Terminal::enter().unwrap());
+        assert_eq!(settings(), before);
+    });
+}
+
+/// With a file as output, only the input's settings change, and come back.
+#[test]
+fn an_output_that_is_not_a_console_is_only_written_to() {
+    alone("an_output_that_is_not_a_console_is_only_written_to", || {
+        let before = settings();
+        let mut file = tempfile::tempfile().unwrap();
+        let output = owned(&file);
+        let terminal = Terminal::enter_on(owned(io::stdin()), output, Options::default()).unwrap();
+        let during = settings();
+        assert_ne!(during.input, before.input);
+        assert_eq!(
+            (during.output, during.code_page),
+            (before.output, before.code_page)
+        );
+        assert_eq!(terminal.size(), termui::term::FALLBACK_SIZE);
+        drop(terminal);
+        assert_eq!(settings(), before);
+        file.rewind().unwrap();
+        let written = io::read_to_string(&file).unwrap();
+        assert!(written.starts_with("\x1b[?2004h"), "{written:?}");
+        assert!(written.ends_with("\x1b[?25h"), "{written:?}");
+    });
+}
+
+/// A handle without the right to read or to write either works or fails with
+/// every setting as it was: never half of them changed.
+#[test]
+fn a_handle_without_every_right_changes_all_or_nothing() {
+    alone(
+        "a_handle_without_every_right_changes_all_or_nothing",
+        || {
+            let before = settings();
+            for (read, write) in [(true, true), (true, false), (false, true)] {
+                let console = owned(input(read, write));
+                let entered = Terminal::enter_on(console, owned(io::stderr()), Options::default());
+                assert!(entered.is_ok() || !(read && write), "{entered:?}");
+                if entered.is_err() {
+                    assert_eq!(settings(), before, "after a refusal");
+                }
+                drop(entered);
+                assert_eq!(settings(), before, "read {read}, write {write}");
+            }
+        },
+    );
+}
+
+/// The code page from before comes back, whichever it was, and is UTF-8 between.
+#[test]
+fn any_code_page_comes_back() {
+    alone("any_code_page_comes_back", || {
+        for page in [437, 850, 1252, 65001] {
+            set_code_page(page);
+            let before = settings();
+            assert_eq!(before.code_page, page);
+            let terminal = Terminal::enter().unwrap();
+            assert_eq!(settings().code_page, 65001);
+            drop(terminal);
+            assert_eq!(settings(), before);
+        }
+    });
+}
+
+/// Sizes, modes, and output on other threads while a reader waits and reads.
+#[test]
+fn calls_from_many_threads_do_not_disturb_each_other() {
+    alone("calls_from_many_threads_do_not_disturb_each_other", || {
+        let before = settings();
+        let terminal = Terminal::enter().unwrap();
+        let (reader, inputs) = reader();
+        let stop = AtomicBool::new(false);
+        thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    while !stop.load(Ordering::Relaxed) {
+                        assert_eq!(output_size(io::stderr()), Some(Size::new(80, 24)));
+                        terminal.set_mouse(false).unwrap();
+                    }
+                });
+            }
+            for _ in 0..50 {
+                put(&presses(&"0123456789".repeat(20)));
+            }
+            let text = typed(&inputs, 10_000);
+            stop.store(true, Ordering::Relaxed);
+            assert_eq!(text, "0123456789".repeat(1_000));
+        });
+        drop(reader);
+        drop(terminal);
+        assert_eq!(settings(), before);
+    });
+}
+
+/// After many resizes in a row, the last size is the one shown.
+#[test]
+fn the_last_of_many_sizes_is_shown() {
+    if on_console() {
+        let renderer = Inline::new(ColorDepth::NoColor);
+        let echo = Echo { last: "-".into() };
+        run_on(io::stdin(), io::stderr(), echo, renderer, &mut ()).unwrap();
+        return;
+    }
+    let mut console = Console::run("the_last_of_many_sizes_is_shown", 80, 24);
+    console.wait_for("80x24");
+    for step in 0..40 {
+        console.resize(60 + step, 20 + step % 7);
+    }
+    console.resize(90, 28);
+    console.wait_for("90x28");
+    console.send("q");
+    console.finish();
+}
+
+/// Closing the window ends a program that waits for keys: nothing hangs.
+#[test]
+fn closing_the_console_ends_the_program() {
+    if on_console() {
+        let renderer = Inline::new(ColorDepth::NoColor);
+        let echo = Echo { last: "-".into() };
+        let _ = run_on(io::stdin(), io::stderr(), echo, renderer, &mut ());
+        return;
+    }
+    let mut console = Console::run("closing_the_console_ends_the_program", 80, 24);
+    console.wait_for("80x24");
+    assert!(console.close(), "it still runs");
 }

@@ -2,29 +2,21 @@
 //!
 //! In virtual terminal mode a console takes the escape sequences termui writes
 //! and sends the ones [`super::decode`] reads, so only the device differs here.
-//!
-//! This is the one module with `unsafe` code. The standard library has no way to
-//! set a console's modes, read its size, or read its input with a timeout, so
-//! this calls the console functions of Windows directly.
-#![allow(unsafe_code)]
+//! The calls into Windows, and their `unsafe` code, are in
+//! [`super::windows_console`].
 
 use std::fs::File;
 use std::io::{self, IsTerminal, Write};
-use std::os::windows::io::AsRawHandle;
 pub(crate) use std::os::windows::io::{AsHandle as AsDevice, OwnedHandle as OwnedDevice};
 use std::time::Duration;
 
-use windows_sys::Win32::Foundation::{WAIT_OBJECT_0, WAIT_TIMEOUT};
 use windows_sys::Win32::System::Console::{
-    CONSOLE_MODE, CONSOLE_SCREEN_BUFFER_INFO, DISABLE_NEWLINE_AUTO_RETURN, ENABLE_ECHO_INPUT,
-    ENABLE_LINE_INPUT, ENABLE_PROCESSED_INPUT, ENABLE_PROCESSED_OUTPUT,
-    ENABLE_VIRTUAL_TERMINAL_INPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode,
-    GetConsoleOutputCP, GetConsoleScreenBufferInfo, INPUT_RECORD, KEY_EVENT, LEFT_CTRL_PRESSED,
-    RIGHT_CTRL_PRESSED, ReadConsoleInputW, SetConsoleMode, SetConsoleOutputCP,
+    DISABLE_NEWLINE_AUTO_RETURN, ENABLE_ECHO_INPUT, ENABLE_LINE_INPUT, ENABLE_PROCESSED_INPUT,
+    ENABLE_PROCESSED_OUTPUT, ENABLE_VIRTUAL_TERMINAL_INPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING,
 };
-use windows_sys::Win32::System::Threading::WaitForSingleObject;
 
 use super::input::Wait;
+use super::windows_console::{self as console, Key};
 use crate::layout::Size;
 
 /// The code page of UTF-8, `CP_UTF8`.
@@ -40,35 +32,9 @@ pub(crate) fn owned(device: impl AsDevice) -> io::Result<OwnedDevice> {
     device.as_handle().try_clone_to_owned()
 }
 
-/// `Err` with the last error when a console function returned zero.
-fn check(result: i32) -> io::Result<()> {
-    if result == 0 {
-        Err(io::Error::last_os_error())
-    } else {
-        Ok(())
-    }
-}
-
-fn mode(console: &OwnedDevice) -> io::Result<CONSOLE_MODE> {
-    let mut mode = 0;
-    // SAFETY: the handle is open while borrowed, and `mode` outlives the call.
-    check(unsafe { GetConsoleMode(console.as_raw_handle(), &raw mut mode) })?;
-    Ok(mode)
-}
-
-fn set_mode(console: &OwnedDevice, mode: CONSOLE_MODE) -> io::Result<()> {
-    // SAFETY: the handle is open while borrowed; the call takes no pointers.
-    check(unsafe { SetConsoleMode(console.as_raw_handle(), mode) })
-}
-
-fn set_code_page(page: u32) -> io::Result<()> {
-    // SAFETY: the call takes a number and no pointers.
-    check(unsafe { SetConsoleOutputCP(page) })
-}
-
 /// How an output console was before it was set up for escape sequences.
 struct Output {
-    mode: CONSOLE_MODE,
+    mode: u32,
     /// How the console reads the bytes written to it.
     code_page: u32,
 }
@@ -76,30 +42,38 @@ struct Output {
 impl Output {
     fn read(output: &OwnedDevice) -> io::Result<Self> {
         Ok(Self {
-            mode: mode(output)?,
-            // SAFETY: the call takes nothing and returns a number.
-            code_page: unsafe { GetConsoleOutputCP() },
+            mode: console::mode(output.as_handle())?,
+            code_page: console::code_page()?,
         })
     }
 
-    /// Take UTF-8 and escape sequences, with `extra` mode bits.
-    fn set_up(&self, output: &OwnedDevice, extra: CONSOLE_MODE) -> io::Result<()> {
+    /// Take UTF-8 and escape sequences, with `extra` mode bits. A failure changes
+    /// nothing.
+    fn set_up(&self, output: &OwnedDevice, extra: u32) -> io::Result<()> {
         let escapes = ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-        set_mode(output, self.mode | escapes | extra)?;
-        set_code_page(UTF_8).inspect_err(|_| {
-            let _ = set_mode(output, self.mode);
+        console::set_mode(output.as_handle(), self.mode | escapes | extra)?;
+        console::set_code_page(UTF_8).inspect_err(|_| {
+            let _ = console::set_mode(output.as_handle(), self.mode);
         })
     }
 
+    /// Put both settings back, the second even when the first fails.
     fn restore(&self, output: &OwnedDevice) -> io::Result<()> {
-        let page = set_code_page(self.code_page);
-        set_mode(output, self.mode).and(page)
+        let page = console::set_code_page(self.code_page);
+        console::set_mode(output.as_handle(), self.mode).and(page)
     }
+}
+
+/// The input mode for raw mode, from the one before it. The other bits stay, such
+/// as the one that lets a person select text.
+fn raw(mode: u32) -> u32 {
+    let cooked = ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT | ENABLE_PROCESSED_INPUT;
+    mode & !cooked | ENABLE_VIRTUAL_TERMINAL_INPUT
 }
 
 /// The consoles' settings before raw mode.
 pub(crate) struct Settings {
-    input: CONSOLE_MODE,
+    input: u32,
     /// `None` when the output is not a console.
     output: Option<Output>,
 }
@@ -107,30 +81,31 @@ pub(crate) struct Settings {
 impl Settings {
     pub(crate) fn read(input: &OwnedDevice, output: &OwnedDevice) -> io::Result<Self> {
         Ok(Self {
-            input: mode(input)?,
+            input: console::mode(input.as_handle())?,
             output: Output::read(output).ok(),
         })
     }
 
+    /// Enter raw mode. A failure changes nothing.
     pub(crate) fn enter_raw(&self, input: &OwnedDevice, output: &OwnedDevice) -> io::Result<()> {
         // As in a raw Unix terminal, a line feed only moves down.
         if let Some(saved) = &self.output {
             saved.set_up(output, DISABLE_NEWLINE_AUTO_RETURN)?;
         }
-        let cooked = ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT | ENABLE_PROCESSED_INPUT;
-        set_mode(input, self.input & !cooked | ENABLE_VIRTUAL_TERMINAL_INPUT).inspect_err(|_| {
+        console::set_mode(input.as_handle(), raw(self.input)).inspect_err(|_| {
             if let Some(saved) = &self.output {
                 let _ = saved.restore(output);
             }
         })
     }
 
+    /// Put every setting back, each even when another fails.
     pub(crate) fn restore(&self, input: &OwnedDevice, output: &OwnedDevice) -> io::Result<()> {
-        let restored = self
-            .output
-            .as_ref()
-            .map_or(Ok(()), |saved| saved.restore(output));
-        set_mode(input, self.input).and(restored)
+        let restored = match &self.output {
+            Some(saved) => saved.restore(output),
+            None => Ok(()),
+        };
+        console::set_mode(input.as_handle(), self.input).and(restored)
     }
 }
 
@@ -143,18 +118,16 @@ pub(crate) fn is_terminal(output: impl AsDevice) -> bool {
     output.as_handle().is_terminal()
 }
 
-/// The width and height of the window onto the console `output` is.
+/// The width and height of the window onto the console `output` is; either may
+/// be zero.
 pub(crate) fn size(output: impl AsDevice) -> Option<Size> {
-    let output = output.as_handle();
-    let mut info = CONSOLE_SCREEN_BUFFER_INFO::default();
-    // SAFETY: the handle is open while borrowed, and `info` outlives the call.
-    check(unsafe { GetConsoleScreenBufferInfo(output.as_raw_handle(), &raw mut info) }).ok()?;
-    let window = info.srWindow;
-    let cells = |from: i16, to: i16| u16::try_from(i32::from(to) - i32::from(from) + 1).ok();
-    Some(Size::new(
-        cells(window.Left, window.Right)?,
-        cells(window.Top, window.Bottom)?,
-    ))
+    let (columns, rows) = console::window(output.as_handle()).ok()?;
+    Some(Size::new(cells(columns)?, cells(rows)?))
+}
+
+/// How many cells there are from the first to the last, both counted.
+fn cells([first, last]: [i16; 2]) -> Option<u16> {
+    u16::try_from(i32::from(last) - i32::from(first) + 1).ok()
 }
 
 /// Run `write` with `output` set up for escape sequences, and put it back.
@@ -171,10 +144,11 @@ pub(crate) fn with_escapes<T>(output: &OwnedDevice, write: impl FnOnce() -> T) -
 
 /// The input console, as the bytes a terminal sends.
 ///
-/// Key records are read rather than bytes: a read of bytes blocks when only
-/// a key release or a focus change is waiting.
+/// Keys are read rather than bytes: a read of bytes blocks when only a key's
+/// release or a change of focus is waiting.
 pub(crate) struct Source {
     input: OwnedDevice,
+    keys: Vec<Key>,
     text: Utf16,
 }
 
@@ -182,60 +156,26 @@ impl Source {
     pub(crate) fn new(input: OwnedDevice) -> Self {
         Self {
             input,
+            keys: Vec::new(),
             text: Utf16::default(),
         }
     }
 
     /// Wait up to `wait` for input, and read what there is.
     pub(crate) fn read(&mut self, wait: Duration) -> Wait<'_> {
-        // Rounded up, so a wait of less than a millisecond does not spin.
-        let millis = u32::try_from(wait.as_micros().div_ceil(1000)).unwrap_or(u32::MAX - 1);
-        // SAFETY: the handle is open while borrowed; the call takes no pointers.
-        match unsafe { WaitForSingleObject(self.input.as_raw_handle(), millis) } {
-            WAIT_OBJECT_0 => {}
-            WAIT_TIMEOUT => return Wait::Idle,
-            _ => return Wait::Closed,
+        match console::wait(self.input.as_handle(), wait) {
+            Ok(true) => {}
+            Ok(false) => return Wait::Idle,
+            Err(_) => return Wait::Closed,
         }
-        let mut records = [INPUT_RECORD::default(); 128];
-        let mut read = 0;
-        // SAFETY: the handle is open while borrowed, and the call writes at most
-        // `records.len()` records and the count, which both outlive it.
-        let result = unsafe {
-            ReadConsoleInputW(
-                self.input.as_raw_handle(),
-                records.as_mut_ptr(),
-                records.len() as u32,
-                &raw mut read,
-            )
-        };
-        if check(result).is_err() {
+        self.keys.clear();
+        if console::read_keys(self.input.as_handle(), &mut self.keys).is_err() {
             return Wait::Closed;
         }
         self.text.bytes.clear();
-        for record in &records[..read as usize] {
-            if u32::from(record.EventType) != KEY_EVENT {
-                continue;
-            }
-            // SAFETY: the event is a key's, as its type says, and both members of
-            // the character's union are plain numbers.
-            let (key, unit) = unsafe {
-                let key = record.Event.KeyEvent;
-                (key, key.uChar.UnicodeChar)
-            };
-            let pressed = key.bKeyDown != 0;
-            let code = key.wVirtualKeyCode;
-            let ctrl = key.dwControlKeyState & (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED) != 0;
-            // Text that no key types, such as an emoji, comes with Alt's release.
-            // Ctrl+Space and Ctrl+@ type NUL, which other keys only mean as no text.
-            let typed = if unit == 0 {
-                pressed && ctrl && matches!(code, SPACE | TWO)
-            } else {
-                pressed || code == ALT
-            };
-            if typed {
-                for _ in 0..key.wRepeatCount.max(1) {
-                    self.text.push(unit);
-                }
+        for key in self.keys.iter().filter(|key| types(key)) {
+            for _ in 0..key.repeat.max(1) {
+                self.text.push(key.unit);
             }
         }
         if self.text.bytes.is_empty() {
@@ -243,6 +183,17 @@ impl Source {
         } else {
             Wait::Bytes(&self.text.bytes)
         }
+    }
+}
+
+/// Whether `key` types its unit.
+fn types(key: &Key) -> bool {
+    if key.unit == 0 {
+        // Ctrl+Space and Ctrl+@ type NUL. Other keys have it when they type nothing.
+        key.pressed && key.ctrl && matches!(key.code, SPACE | TWO)
+    } else {
+        // Text that no key types, such as an emoji, comes with Alt's release.
+        key.pressed || key.code == ALT
     }
 }
 
@@ -272,7 +223,68 @@ impl Utf16 {
 
 #[cfg(test)]
 mod tests {
+    use windows_sys::Win32::System::Console::{
+        ENABLE_EXTENDED_FLAGS, ENABLE_INSERT_MODE, ENABLE_QUICK_EDIT_MODE,
+    };
+
     use super::*;
+
+    #[test]
+    fn raw_mode_changes_only_its_own_bits() {
+        let kept = ENABLE_EXTENDED_FLAGS | ENABLE_QUICK_EDIT_MODE | ENABLE_INSERT_MODE;
+        let cooked = ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT | ENABLE_PROCESSED_INPUT;
+        assert_eq!(raw(kept | cooked), kept | ENABLE_VIRTUAL_TERMINAL_INPUT);
+        assert_eq!(raw(raw(kept | cooked)), raw(kept | cooked));
+        assert_eq!(raw(0), ENABLE_VIRTUAL_TERMINAL_INPUT);
+    }
+
+    #[test]
+    fn cells_count_both_ends_and_never_wrap() {
+        assert_eq!(cells([0, 79]), Some(80));
+        assert_eq!(cells([5, 5]), Some(1));
+        assert_eq!(cells([0, -1]), Some(0));
+        assert_eq!(cells([0, -2]), None);
+        assert_eq!(cells([i16::MIN, i16::MAX]), None);
+        assert_eq!(cells([0, i16::MAX]), Some(32768));
+    }
+
+    #[test]
+    fn only_keys_that_type_something_do() {
+        let press = Key {
+            pressed: true,
+            repeat: 1,
+            code: 0x41,
+            unit: u16::from(b'a'),
+            ctrl: false,
+        };
+        let release = Key {
+            pressed: false,
+            ..press
+        };
+        assert!(types(&press));
+        assert!(!types(&release));
+        let alt = Key {
+            code: ALT,
+            ..release
+        };
+        assert!(types(&alt), "an emoji comes with Alt's release");
+        assert!(!types(&Key { unit: 0, ..alt }));
+        let nul = Key {
+            unit: 0,
+            ctrl: true,
+            ..press
+        };
+        assert!(!types(&nul), "Ctrl with a key that has no text");
+        for code in [SPACE, TWO] {
+            let nul = Key { code, ..nul };
+            assert!(types(&nul));
+            assert!(!types(&Key { ctrl: false, ..nul }));
+            assert!(!types(&Key {
+                pressed: false,
+                ..nul
+            }));
+        }
+    }
 
     #[test]
     fn a_character_split_between_reads_is_put_together() {
@@ -286,12 +298,49 @@ mod tests {
         assert_eq!(text.bytes, "😀".as_bytes());
     }
 
+    /// Any units at all give what the standard library makes of them, without
+    /// the halves of characters.
     #[test]
-    fn half_a_character_is_dropped_and_the_next_one_kept() {
-        let mut text = Utf16::default();
-        for unit in [0xd83d, u16::from(b'a'), 0xde00, u16::from(b'b')] {
-            text.push(unit);
+    fn random_units_match_the_standard_library() {
+        let mut seed: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut next = |bound: u64| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed % bound
+        };
+        for _ in 0..2_000 {
+            let units: Vec<u16> = (0..next(40))
+                .map(|_| match next(4) {
+                    0 => 0xd800 + next(0x400) as u16,
+                    1 => 0xdc00 + next(0x400) as u16,
+                    2 => next(0x80) as u16,
+                    _ => next(0x1_0000) as u16,
+                })
+                .collect();
+            let mut text = Utf16::default();
+            units.iter().for_each(|unit| text.push(*unit));
+            let expected: String = char::decode_utf16(units.iter().copied())
+                .flatten()
+                .collect();
+            assert_eq!(text.bytes, expected.as_bytes(), "{units:x?}");
         }
-        assert_eq!(text.bytes, b"ab");
+    }
+
+    /// Something that is not a console has no settings and no size, and reading it
+    /// ends at once.
+    #[test]
+    fn a_pipe_is_not_a_console() {
+        let (read, write) = io::pipe().unwrap();
+        let (read, write) = (OwnedDevice::from(read), OwnedDevice::from(write));
+        assert!(Settings::read(&read, &write).is_err());
+        assert_eq!(size(&write), None);
+        assert!(!is_terminal(&write));
+        assert_eq!(with_escapes(&write, || 7), 7);
+        write_all(&write, "waiting").unwrap();
+        assert!(matches!(
+            Source::new(read).read(Duration::from_secs(1)),
+            Wait::Closed
+        ));
     }
 }

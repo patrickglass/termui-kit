@@ -48,8 +48,9 @@ emulator; how each real terminal draws these graphemes is not verified.
 `Inline` keeps the last frame and writes only the cells that differ, inside a
 synchronized update. An unchanged frame writes nothing. Printing to the
 scrollback rewinds to the top of the live area, prints, and repaints below. Moves
-are relative, so it never asks the terminal where the cursor is, and it moves
-explicitly after a wide grapheme in case the terminal measures it differently.
+are relative. It asks the terminal where the cursor is only while the mouse is on, to
+find what a click is on. It moves explicitly after a wide grapheme in case the
+terminal measures it differently.
 The live area is at most one row shorter than the screen. Frames are capped at 60
 a second, and nothing is drawn while idle.
 
@@ -72,5 +73,12 @@ A lone Esc is told apart from an escape sequence by 50 ms of quiet.
 The renderer is checked against a real terminal emulator: random frames are
 drawn, and the emulated screen must equal each frame. `tests/terminal.rs` runs the
 terminal guard and input reader on pseudo-terminals, and `tests/console.rs` does on
-Windows consoles. `tests/kit.rs` covers the parts screens are built from. There are no stored snapshots; tests assert on rows,
-styles, hits, and effects.
+Windows consoles. `tests/kit.rs` covers the parts screens are built from. There are
+no stored snapshots; tests assert on rows, styles, hits, and effects.
+
+## Unsafe code
+
+The calls to the Windows console are all in `src/term/windows_console.rs`, as safe
+functions that take and give plain values. It says what to check in a change to it.
+The pseudo-consoles that test it are in `tests/pseudo_console`. The compiler refuses
+`unsafe` anywhere else, and `tests/unsafe_code.rs` checks that no other file allows it.

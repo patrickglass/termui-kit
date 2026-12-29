@@ -67,10 +67,12 @@ name = "gallery"
 required-features = ["samples"]
 
 [lints.rust]
-# Allowed only in `term/windows.rs` and its test, which call the console.
+# Allowed only in the two files that `tests/unsafe_code.rs` names.
 unsafe_code = "deny"
 unreachable_pub = "warn"
 missing_docs = "warn"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
+multiple_unsafe_ops_per_block = "deny"
+undocumented_unsafe_blocks = "deny"
