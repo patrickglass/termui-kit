@@ -1,13 +1,20 @@
+use std::os::fd::OwnedFd;
 use std::time::Duration;
+
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
+use rustix::fs::{Mode, OFlags};
+use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
+use rustix::termios::{LocalModes, Winsize, tcgetattr, tcsetwinsize};
 
 use termui::input::{KeyCode, KeyModifiers};
 use termui::layout::Size;
-use termui::runtime::{Event, Model};
+use termui::render::Inline;
+use termui::runtime::{Event, Model, run_on};
 use termui::testing::Driver;
 use termui::theme::{Background, ColorDepth, Colors, Rgb};
 
 use super::look::Look;
-use super::{App, Effect, Msg};
+use super::{App, Effect, Msg, Pretend};
 
 const DARK: Colors = Colors {
     depth: ColorDepth::TrueColor,
@@ -571,136 +578,116 @@ fn a_tall_form_follows_the_keyboard_at_40_columns() {
     }
 }
 
-/// The program on a real terminal device.
-#[cfg(unix)]
-mod device {
-    use std::os::fd::OwnedFd;
+/// A terminal device with an emulator on the other end, which answers what a
+/// terminal is asked.
+struct RealTerminal {
+    controller: OwnedFd,
+    emulator: vt100::Parser,
+    raw: Vec<u8>,
+}
 
-    use termui::render::Inline;
-    use termui::runtime::run_on;
-
-    use super::*;
-    use crate::Pretend;
-    use rustix::event::{PollFd, PollFlags, Timespec, poll};
-    use rustix::fs::{Mode, OFlags};
-    use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
-    use rustix::termios::{LocalModes, Winsize, tcgetattr, tcsetwinsize};
-
-    /// A terminal device with an emulator on the other end, which answers what a
-    /// terminal is asked.
-    struct RealTerminal {
-        controller: OwnedFd,
-        emulator: vt100::Parser,
-        raw: Vec<u8>,
-    }
-
-    impl RealTerminal {
-        fn open(cols: u16, rows: u16) -> (Self, OwnedFd) {
-            let controller = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).unwrap();
-            grantpt(&controller).unwrap();
-            unlockpt(&controller).unwrap();
-            let name = ptsname(&controller, Vec::new()).unwrap();
-            let flags = OFlags::RDWR | OFlags::NOCTTY;
-            let device = rustix::fs::open(name.as_c_str(), flags, Mode::empty()).unwrap();
-            let size = Winsize {
-                ws_row: rows,
-                ws_col: cols,
-                ws_xpixel: 0,
-                ws_ypixel: 0,
-            };
-            tcsetwinsize(&device, size).unwrap();
-            let terminal = Self {
-                controller,
-                emulator: vt100::Parser::new(
-                    rows.try_into().unwrap(),
-                    cols.try_into().unwrap(),
-                    100,
-                ),
-                raw: Vec::new(),
-            };
-            (terminal, device)
-        }
-
-        fn send(&self, keys: &str) {
-            rustix::io::write(&self.controller, keys.as_bytes()).unwrap();
-        }
-
-        fn rows(&self) -> Vec<String> {
-            self.emulator.screen().rows(0, u16::MAX).collect()
-        }
-
-        /// Read until `done`, and fail with the screen when nothing comes for 10 s.
-        fn wait(&mut self, what: &str, done: impl Fn(&Self) -> bool) {
-            let mut buffer = [0_u8; 4096];
-            while !done(self) {
-                let mut ready = [PollFd::new(&self.controller, PollFlags::IN)];
-                let limit = Timespec {
-                    tv_sec: 10,
-                    tv_nsec: 0,
-                };
-                let events = poll(&mut ready, Some(&limit)).unwrap();
-                assert!(events > 0, "waited for {what}:\n{}", self.rows().join("\n"));
-                let read = rustix::io::read(&self.controller, &mut buffer).unwrap();
-                self.emulator.process(&buffer[..read]);
-                self.raw.extend_from_slice(&buffer[..read]);
-                if buffer[..read].windows(4).any(|bytes| bytes == b"\x1b[6n") {
-                    let row = self.emulator.screen().cursor_position().0 + 1;
-                    self.send(&format!("\x1b[{row};1R"));
-                }
-            }
-        }
-
-        fn wait_for(&mut self, text: &str) {
-            self.wait(text, |term| {
-                term.rows().iter().any(|row| row.contains(text))
-            });
-        }
-    }
-
-    /// The program as `main` runs it, on a real terminal device: it starts at the
-    /// top of a taller screen, finds a click there, and leaves the look, the way
-    /// on, and the terminal as it was.
-    #[test]
-    fn a_visit_on_a_real_terminal_leaves_it_as_it_was() {
-        let (mut terminal, device) = RealTerminal::open(80, 40);
-        let modes = |device: &OwnedFd| {
-            let state = tcgetattr(device).unwrap();
-            // macOS marks typed input as pending after raw mode, whoever used it.
-            let local = state.local_modes - LocalModes::PENDIN;
-            (local, state.input_modes, state.output_modes)
+impl RealTerminal {
+    fn open(cols: u16, rows: u16) -> (Self, OwnedFd) {
+        let controller = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).unwrap();
+        grantpt(&controller).unwrap();
+        unlockpt(&controller).unwrap();
+        let name = ptsname(&controller, Vec::new()).unwrap();
+        let flags = OFlags::RDWR | OFlags::NOCTTY;
+        let device = rustix::fs::open(name.as_c_str(), flags, Mode::empty()).unwrap();
+        let size = Winsize {
+            ws_row: rows,
+            ws_col: cols,
+            ws_xpixel: 0,
+            ws_ypixel: 0,
         };
-        let before = modes(&device);
-        let program = std::thread::spawn({
-            let device = device.try_clone().unwrap();
-            move || {
-                let renderer = Inline::new(ColorDepth::TrueColor).with_cursor(true);
-                run_on(&device, &device, App::new(DARK), renderer, &mut Pretend).unwrap();
-            }
-        });
-        terminal.wait_for("esc quit");
-        terminal.send("\x0f"); // ctrl+o
-        terminal.wait_for("mouse on");
-        let rows = terminal.rows();
-        let row = rows.iter().position(|row| row.contains("Make it yours"));
-        let row = row.unwrap() + 1;
-        // Give the answer about the cursor time to arrive before the click.
-        terminal.wait("the question about the cursor", |term| {
-            term.raw.windows(4).any(|bytes| bytes == b"\x1b[6n")
-        });
-        terminal.send(&format!("\x1b[<0;6;{row}M\x1b[<0;6;{row}m"));
-        terminal.wait_for("Your brand color");
-        terminal.send("\x12"); // ctrl+r
-        terminal.wait_for("#ff7a45");
-        terminal.send("\x03"); // ctrl+c
-        terminal.wait("the end", |term| term.raw.ends_with(b"\x1b[?25h"));
-        program.join().unwrap();
-        assert_eq!(modes(&device), before);
-        let left = terminal.rows().join("\n");
-        assert!(left.contains("brand = \"#ff7a45\""), "{left}");
-        assert!(left.contains("Start your own with termui-kit"), "{left}");
-        assert!(!left.contains("Your brand color"), "{left}");
-        assert!(terminal.raw.windows(8).any(|bytes| bytes == b"\x1b[?1000l"));
+        tcsetwinsize(&device, size).unwrap();
+        let terminal = Self {
+            controller,
+            emulator: vt100::Parser::new(rows.try_into().unwrap(), cols.try_into().unwrap(), 100),
+            raw: Vec::new(),
+        };
+        (terminal, device)
     }
+
+    fn send(&self, keys: &str) {
+        rustix::io::write(&self.controller, keys.as_bytes()).unwrap();
+    }
+
+    fn rows(&self) -> Vec<String> {
+        self.emulator.screen().rows(0, u16::MAX).collect()
+    }
+
+    /// Read until `done`, and fail with the screen when nothing comes for 10 s.
+    fn wait(&mut self, what: &str, done: impl Fn(&Self) -> bool) {
+        let mut buffer = [0_u8; 4096];
+        while !done(self) {
+            let mut ready = [PollFd::new(&self.controller, PollFlags::IN)];
+            let limit = Timespec {
+                tv_sec: 10,
+                tv_nsec: 0,
+            };
+            let events = poll(&mut ready, Some(&limit)).unwrap();
+            assert!(events > 0, "waited for {what}:\n{}", self.rows().join("\n"));
+            let read = rustix::io::read(&self.controller, &mut buffer).unwrap();
+            self.emulator.process(&buffer[..read]);
+            self.raw.extend_from_slice(&buffer[..read]);
+            if buffer[..read].windows(4).any(|bytes| bytes == b"\x1b[6n") {
+                let row = self.emulator.screen().cursor_position().0 + 1;
+                self.send(&format!("\x1b[{row};1R"));
+            }
+        }
+    }
+
+    fn wait_for(&mut self, text: &str) {
+        self.wait(text, |term| {
+            term.rows().iter().any(|row| row.contains(text))
+        });
+    }
+}
+
+/// The program as `main` runs it, on a real terminal device: it starts at the
+/// top of a taller screen, finds a click there, and leaves the look, the way
+/// on, and the terminal as it was.
+#[test]
+fn a_visit_on_a_real_terminal_leaves_it_as_it_was() {
+    let (mut terminal, device) = RealTerminal::open(80, 40);
+    let modes = |device: &OwnedFd| {
+        let state = tcgetattr(device).unwrap();
+        // macOS marks typed input as pending after raw mode, whoever used it.
+        let local = state.local_modes - LocalModes::PENDIN;
+        (local, state.input_modes, state.output_modes)
+    };
+    let before = modes(&device);
+    let program = std::thread::spawn({
+        let device = device.try_clone().unwrap();
+        move || {
+            let renderer = Inline::new(ColorDepth::TrueColor).with_cursor(true);
+            run_on(&device, &device, App::new(DARK), renderer, &mut Pretend).unwrap();
+        }
+    });
+    terminal.wait_for("esc quit");
+    terminal.send("\x0f"); // ctrl+o
+    terminal.wait_for("mouse on");
+    let rows = terminal.rows();
+    let row = rows.iter().position(|row| row.contains("Make it yours"));
+    let row = row.unwrap() + 1;
+    // Give the answer about the cursor time to arrive before the click.
+    terminal.wait("the question about the cursor", |term| {
+        term.raw.windows(4).any(|bytes| bytes == b"\x1b[6n")
+    });
+    terminal.send(&format!("\x1b[<0;6;{row}M\x1b[<0;6;{row}m"));
+    terminal.wait_for("Your brand color");
+    terminal.send("\x12"); // ctrl+r
+    terminal.wait_for("#ff7a45");
+    terminal.send("\x03"); // ctrl+c
+    terminal.wait("the end", |term| term.raw.ends_with(b"\x1b[?25h"));
+    program.join().unwrap();
+    assert_eq!(modes(&device), before);
+    let left = terminal.rows().join("\n");
+    assert!(left.contains("brand = \"#ff7a45\""), "{left}");
+    assert!(left.contains("Start your own with termui-kit"), "{left}");
+    assert!(!left.contains("Your brand color"), "{left}");
+    assert!(terminal.raw.windows(8).any(|bytes| bytes == b"\x1b[?1000l"));
 }
 
 /// Every screen as text, to look at: `cargo test --all-features --example showcase look_at -- --ignored --nocapture`.

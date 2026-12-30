@@ -18,32 +18,18 @@ name = "termui"
 all-features = true
 
 [dependencies]
+# The terminal backend (raw mode, sizes, polling): macOS and Linux.
+rustix = { version = "1", features = ["event", "termios"] }
 serde = { version = "1", features = ["derive"], optional = true }
 toml = { version = "1.2", optional = true }
 unicode-segmentation = "1.13"
 unicode-width = "0.2"
 vt100 = { version = "0.18", optional = true }
 
-# The terminal backend: raw mode, sizes, and waiting for input.
-[target.'cfg(unix)'.dependencies]
-rustix = { version = "1", features = ["event", "termios"] }
-
-[target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
-    "Win32_Foundation",
-    "Win32_System_Console",
-    "Win32_System_Threading",
-] }
-
 [dev-dependencies]
+rustix = { version = "1", features = ["fs", "pty"] }
 tempfile = "3"
 vt100 = "0.18"
-
-[target.'cfg(unix)'.dev-dependencies]
-rustix = { version = "1", features = ["fs", "pty"] }
-
-[target.'cfg(windows)'.dev-dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Security", "Win32_System_Pipes"] }
 
 [features]
 default = ["theme-files"]
@@ -67,12 +53,9 @@ name = "gallery"
 required-features = ["samples"]
 
 [lints.rust]
-# Allowed only in the two files that `tests/unsafe_code.rs` names.
-unsafe_code = "deny"
+unsafe_code = "forbid"
 unreachable_pub = "warn"
 missing_docs = "warn"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
-multiple_unsafe_ops_per_block = "deny"
-undocumented_unsafe_blocks = "deny"

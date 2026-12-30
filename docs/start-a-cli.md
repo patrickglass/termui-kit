@@ -2,7 +2,7 @@
 
 For a person or a coding agent adding a terminal UI to a Rust program with
 termui-kit. It takes you to a working, tested, themed command, then lists what to
-use for each kind of screen. It needs Rust 1.99, on macOS, Linux, or Windows.
+use for each kind of screen. It needs Rust 1.99 and macOS or Linux.
 
 ## 1. Copy the starter
 

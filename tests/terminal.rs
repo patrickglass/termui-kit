@@ -6,8 +6,6 @@
 //! process-wide, so these live in their own test binary, apart from the unit
 //! tests that panic on purpose, and each takes [`one_at_a_time`].
 
-#![cfg(unix)]
-
 use std::os::fd::OwnedFd;
 use std::panic::catch_unwind;
 use std::sync::{Mutex, MutexGuard, PoisonError, mpsc};
