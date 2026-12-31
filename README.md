@@ -46,7 +46,8 @@ defaults:
   and reports.
 - **Tests without a terminal.** A model takes events and returns effects as data.
   The test driver presses keys, clicks, and moves time on an emulated terminal.
-- **Small.** No async runtime and no `unsafe` code. macOS and Linux.
+- **Small.** No async runtime. macOS, Linux, and Windows 10 or later. The only
+  `unsafe` code is the calls to the Windows console.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/showcase-table-light.svg">
@@ -55,7 +56,7 @@ defaults:
 
 If you know Charm's tools for Go, this does the jobs of Bubble Tea, Lip Gloss,
 Bubbles, and Huh in one crate, with the design already chosen. It is younger and
-smaller, favors inline programs over full-screen ones, and does not run on Windows.
+smaller, and favors inline programs over full-screen ones.
 
 ## Install
 

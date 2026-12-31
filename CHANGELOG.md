@@ -4,6 +4,8 @@ Before 1.0, a new minor version may break an app; a patch version does not.
 
 ## Unreleased
 
+- **Windows.** Programs run in Windows consoles, from Windows 10, with the same
+  colors and keys, except Ctrl+Space.
 - **`Model::init`** asks for the first work, such as loading data, before any key is
   pressed. `run_on`, `Program::new`, and the test driver call it once, before the
   first frame. Its default does nothing.

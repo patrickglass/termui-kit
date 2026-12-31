@@ -34,7 +34,6 @@
 use std::collections::BTreeMap;
 use std::convert::Infallible;
 use std::io::{self, Write};
-use std::os::fd::AsFd;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -42,6 +41,7 @@ use std::time::{Duration, Instant};
 use crate::input::{Input, MouseEvent};
 use crate::layout::{Block, HitId, Size};
 use crate::status::{ProgramStatus, State};
+use crate::term::system::{self, AsDevice};
 use crate::term::{InputReader, Options, Terminal};
 use crate::text::Line;
 
@@ -614,8 +614,8 @@ where
 ///
 /// Use the step API instead when the host has its own event loop.
 pub fn run_on<M, R, H>(
-    input: impl AsFd,
-    output: impl AsFd,
+    input: impl AsDevice,
+    output: impl AsDevice,
     model: M,
     renderer: R,
     host: &mut H,
@@ -625,8 +625,8 @@ where
     R: Renderer,
     H: Host<M>,
 {
-    let input = input.as_fd().try_clone_to_owned()?;
-    let output = output.as_fd().try_clone_to_owned()?;
+    let input = system::owned(input)?;
+    let output = system::owned(output)?;
     let mut out = std::fs::File::from(output.try_clone()?);
     let closed = || io::Error::other("the event channel closed");
     let terminal = Terminal::enter_on(input.try_clone()?, output.try_clone()?, Options::default())?;
